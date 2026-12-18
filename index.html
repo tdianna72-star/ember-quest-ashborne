@@ -41,7 +41,7 @@
 @media(max-width:420px){.w-heading p{font-size:.9rem}.w-start{grid-column:1/-1}.w-portrait .w-art{min-height:130px}.w-tile-name{padding:5px}}
 @media(prefers-reduced-motion:reduce){.w-tile{transition:none}}
 .outcome-art{margin:0 auto 16px;width:min(100%,660px);border:1px solid #af8b55;border-radius:10px;overflow:hidden;background:#191926}.outcome-art svg{display:block;width:100%;height:auto;animation:outcome-reveal .32s ease-out both}.outcome-caption{margin:12px 0 16px}@keyframes outcome-reveal{from{opacity:.35;transform:scale(1.015)}to{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){.outcome-art svg{animation:none}}
-</style></head><body><main><header><strong>THE EMBER QUEST • EMBERFALL</strong><div class="topnav"><button class="btn" id="music">♫ Enable music</button><label>Volume <input id="vol" type="range" min="0" max="100" value="35"></label><button class="btn" id="home">Main menu</button></div></header><div id="app"></div><footer class="muted" style="margin-top:24px;text-align:center;font-size:13px">An original fantasy adventure • Chapter I • Progress saved on this device</footer></main>
+</style></head><body><main><header><strong>THE EMBER QUEST • EMBERFALL</strong><div class="topnav"><button class="btn" id="music" aria-pressed="false">♫ Enable music</button><label>Volume <input id="vol" type="range" min="0" max="100" value="35"></label><small id="scoreMood" aria-hidden="true" style="align-self:center;color:#e5c78f"></small><button class="btn" id="home">Main menu</button></div></header><div id="app"></div><footer class="muted" style="margin-top:24px;text-align:center;font-size:13px">An original fantasy adventure • Chapter I • Progress saved on this device</footer></main>
 <script src="artwork.js"></script><script>
 const $=id=>document.getElementById(id);
 const IMG=Object.fromEntries(['castle','battle','dungeon','relic'].map(k=>[k,window.EMBER_IMAGES?.[k+'.jpg']||k+'.jpg']));
@@ -144,9 +144,82 @@ if(state.node==='end'){const e=endings[state.ending]||endings.apprentice;app.inn
 const a=scenes[state.node];app.innerHTML='<section class="panel"><div class="kicker">'+a.act+' • Decision '+(state.log.length+1)+' / 7</div><h2>'+a.title+'</h2>'+img(a.art)+'<p style="margin:16px 0">'+a.text+'</p><div class="grid">'+a.choices.map((c,i)=>'<button class="choice" style="--i:'+i+'" data-action="choose:'+i+'"><span class="kicker">Choice '+String.fromCharCode(65+i)+'</span><b>'+esc(c[0])+'</b><small>Choose this path</small></button>').join('')+'</div></section>'+profile()}
 $('app').addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const [a,v]=b.dataset.action.split(':');if(a==='new'){previewWarrior=state.warrior??0;nav('select');$('w-select-title').focus()}else if(a==='select-back')nav('home');else if(a==='preview-warrior')showWarrior(Number(v));else if(a==='resume')nav('quest');else if(a==='collection')nav('collection');else if(a==='journal')nav('journal');else if(a==='back')nav(state.warrior===null?'home':'quest');else if(a==='warrior'){const i=Number(v);if(screen!=='select'||!warriors[i]||warriorLocked(i))return;if(state.warrior!==null&&state.node!=='end'&&!confirm('Start a new adventure and replace this saved quest?'))return;selectWarrior(i)}else if(a==='choose')apply(Number(v));else if(a==='advance')advance();else if(a==='equip'&&state.dragons.includes(v)){state.active=v;save();render()}});
 $('home').onclick=()=>nav('home');
-let ctx,bus,on=false,timer,step=0;
-function note(n,dur,amp,type='triangle'){if(!ctx||ctx.state!=='running')return;const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();o.type=type;o.frequency.value=440*Math.pow(2,(n-69)/12);f.type='lowpass';f.frequency.value=type==='sawtooth'?1100:2600;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp,t+.06);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(f).connect(g).connect(bus);o.start(t);o.stop(t+dur+.03)}
-function beat(){if(!on||document.hidden)return;const danger=['siege','final'].includes(state.node)||state.corruption>=40,hero=state.ending==='legend',chords=hero?[[48,52,55],[43,47,50],[45,48,52],[41,45,48]]:danger?[[38,41,45],[34,37,41],[39,42,46],[33,37,40]]:[[38,41,45],[34,38,41],[41,45,48],[36,40,43]];const chord=chords[Math.floor(step/8)%4];if(step%8===0){chord.forEach(n=>note(n+12,2.8,.025,'sawtooth'));note(chord[0]-12,2.8,.06)}const melody=hero?[67,72,76,79]:danger?[62,65,63,57,58,61,53,57]:[62,65,69,67,65,62,60,65];if(step%2===0||danger)note(melody[step%melody.length],.85,.045,'triangle');if(danger){note(chord[0]+(step%2?7:0),.25,.035,'sawtooth');if(step%4===0)note(27,.35,.16,'sine')}step++}
-async function enableMusic(){if(on)return;try{if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();bus=ctx.createGain();bus.gain.value=Number($('vol').value)/100*.65;bus.connect(ctx.destination)}await ctx.resume();on=true;$('music').textContent='♫ Music: on';clearInterval(timer);timer=setInterval(beat,375);beat()}catch(e){$('music').textContent='♫ Audio unavailable'}}
-$('music').onclick=()=>{if(on){on=false;clearInterval(timer);ctx.suspend();$('music').textContent='♫ Music: off'}else enableMusic()};$('vol').oninput=()=>{if(bus)bus.gain.setTargetAtTime(Number($('vol').value)/100*.65,ctx.currentTime,.1)};function soundEffect(){if(on){note(72,.45,.07,'sine');note(79,.7,.035,'sine')}}document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else if(on)ctx.resume().catch(()=>{})});render();
+
+/* Original Emberfall score. No network calls, voice, or audio downloads. */
+const ashScores={
+ calm:{name:'The Emberfall theme',bpm:92,root:[50,48,43,45,50,48,43,50],chords:[[62,65,69],[60,64,67],[59,62,67],[60,64,69],[62,65,69],[60,64,67],[59,62,67],[62,65,69]],tune:[[0,69,2],[2,72,1],[3,74,2],[5,76,1],[6,77,3],[9,76,2],[11,74,1],[12,71,2],[14,74,1],[15,76,2],[17,79,1],[18,76,3],[21,72,2],[23,69,1],[24,69,2],[26,72,1],[27,74,2],[29,81,1],[30,79,3],[33,76,2],[35,72,1],[36,71,2],[38,74,1],[39,76,2],[41,67,1],[42,69,1],[43,72,1],[44,74,4]]},
+ dusk:{name:'Beneath the Keep',bpm:80,root:[50,46,43,45,50,48,46,50],chords:[[57,62,65],[58,62,65],[55,58,62],[57,61,64],[57,62,65],[55,60,64],[58,62,65],[57,62,65]],tune:[[0,74,4],[8,69,2],[13,67,3],[19,73,2],[22,69,2],[25,65,3],[30,64,2],[34,67,2],[38,65,3],[43,62,4]]},
+ siege:{name:'The Siege drums',bpm:120,root:[38,38,34,36,38,38,34,33],chords:[[50,53,57],[50,53,57],[46,50,53],[48,52,55],[50,53,57],[50,53,57],[46,50,53],[45,49,52]],tune:[[0,62,3],[3,65,2],[6,67,3],[9,69,3],[12,70,3],[15,69,2],[18,67,3],[21,64,3],[24,62,3],[27,65,2],[30,69,3],[33,74,3],[36,70,3],[39,69,2],[42,73,2],[45,69,2]]},
+ dawn:{name:'Dawn over Ashborne',bpm:101,root:[50,43,47,45,50,43,45,50],chords:[[62,66,69],[59,62,67],[59,62,66],[57,61,64],[62,66,69],[59,62,67],[57,61,64],[62,66,69]],tune:[[0,69,2],[2,73,1],[3,74,2],[5,76,1],[6,78,3],[9,79,2],[11,78,1],[12,74,3],[15,78,2],[17,81,1],[18,76,3],[21,73,2],[23,69,1],[24,74,2],[26,76,1],[27,78,2],[29,81,1],[30,83,3],[33,81,2],[35,79,1],[36,78,2],[38,76,1],[39,73,3],[42,74,5]]}
+};
+let ctx,bus,dry,wet,noise,on=false,timer,cursor=0,nextBeat=0,scoreKey='',audioRequest=0;
+let mutedByChoice=false;try{mutedByChoice=localStorage.getItem('ashborne-score-muted')==='yes'}catch(e){}
+const sources=new Set(),pitch=n=>440*2**((n-69)/12);
+function mood(){if(screen!=='quest')return 'calm';if(state.node==='end')return ['crown','cost'].includes(state.ending)?'dusk':'dawn';if(['siege','final','war'].includes(state.node)||state.corruption>=40)return 'siege';if(['ruins','relic'].includes(state.node)||state.corruption>=20)return 'dusk';return 'calm'}
+function menuMusic(label,press){$('music').textContent=label;$('music').setAttribute('aria-pressed',String(press))}
+function scoreLabel(x){$('scoreMood').textContent=x}
+function setMaster(){if(!bus)return;bus.gain.setTargetAtTime((Number($('vol').value)/100)**1.15*.89,ctx.currentTime,.055)}
+function initMusic(){
+ ctx=new(window.AudioContext||window.webkitAudioContext)();bus=ctx.createGain();dry=ctx.createGain();const room=ctx.createConvolver();wet=ctx.createGain();wet.gain.value=.23;dry.connect(bus);wet.connect(room);room.connect(bus);
+ const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-14;limiter.ratio.value=3;limiter.attack.value=.008;limiter.release.value=.24;bus.connect(limiter);limiter.connect(ctx.destination);setMaster();
+ let seed=29081;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296*2-1};
+ const impulse=ctx.createBuffer(2,Math.floor(ctx.sampleRate*1.4),ctx.sampleRate);
+ for(let c=0;c<2;c++){const a=impulse.getChannelData(c);for(let i=0;i<a.length;i++)a[i]=rnd()*(1-i/a.length)**3*.34}room.buffer=impulse;
+ noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.8),ctx.sampleRate);const ch=noise.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=rnd();
+}
+function output(g,pan,ambient){const p=ctx.createStereoPanner();p.pan.value=pan;g.connect(p).connect(dry);if(ambient)p.connect(wet)}
+function fire(node,t,dead){sources.add(node);node.onended=()=>sources.delete(node);node.start(t);node.stop(dead)}
+function swell(g,t,len,vel,attack){const e=t+len;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,vel),t+Math.min(attack,len*.36));g.gain.exponentialRampToValueAtTime(.0001,e)}
+function oscillator(n,t,len,vel,type,pan,attack,filter,detune=0,trill=false,ambient=true){
+ const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=pitch(n);o.detune.value=detune;
+ if(filter){const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=filter;o.connect(f).connect(g)}else o.connect(g);
+ swell(g,t,len,vel,attack);output(g,pan,ambient);
+ if(trill){const l=ctx.createOscillator(),d=ctx.createGain();l.frequency.value=5.45;d.gain.setValueAtTime(0,t);d.gain.linearRampToValueAtTime(13,t+Math.min(.28,len*.6));l.connect(d).connect(o.detune);fire(l,t,t+len+.025)}
+ fire(o,t,t+len+.03);
+}
+function harp(n,t,vel,pan=-.4){[[0,1,1.08],[12,.26,.56],[19,.105,.32],[24,.12,.24]].forEach(([semi,a,d])=>oscillator(n+semi,t,d,vel*a,'sine',pan,.009,0))}
+function flute(n,t,len,vel){oscillator(n,t,len,vel,'sine',.25,.12,0,0,true);oscillator(n+12,t,len*.88,vel*.14,'sine',.25,.14,0,1,true)}
+function bowed(n,t,len,vel,pan=.05){oscillator(n,t,len,vel,'triangle',pan,.34,1100,-4);oscillator(n,t+.012,len*.98,vel*.45,'sawtooth',pan,.39,n>59?1460:685,5)}
+function horn(n,t,len,vel){oscillator(n,t,len,vel,'triangle',.16,.14,1700);oscillator(n,t+.016,len*.95,vel*.29,'sawtooth',.11,.23,760,4)}
+function drum(t,vel,light=false){
+ const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(light?135:91,t);o.frequency.exponentialRampToValueAtTime(light?66:43,t+.16);o.type='sine';o.connect(g);swell(g,t,.46,vel,.011);output(g,light?.25:-.05,false);fire(o,t,t+.48);
+ const n=ctx.createBufferSource(),f=ctx.createBiquadFilter(),ng=ctx.createGain();n.buffer=noise;f.type='lowpass';f.frequency.value=light?780:510;n.connect(f).connect(ng);swell(ng,t,.27,vel*.27,.006);output(ng,-.1,true);fire(n,t,t+.28)
+}
+function scheduleTick(k,i,t,dt){
+ const song=ashScores[k],bar=Math.floor(i/6),beat=i%6,chord=song.chords[bar],root=song.root[bar];
+ if(beat===0){
+  bowed(root,t,dt*6.75,k==='siege'?.074:.043,-.21);
+  chord.slice(0,k==='calm'?2:3).forEach((n,j)=>bowed(n,t+j*.035,dt*6.35,(k==='dusk'?.022:.031),j===0?-.18:.33))
+ }
+ if(k==='calm'||k==='dawn')harp(chord[[0,1,2,1,2,1][beat]]+(beat===2||beat===4?12:0),t,(beat===0||beat===3)?.064:.043);
+ if(k==='dusk'&&[0,4].includes(beat))harp(beat===0?root+12:chord[2]+12,t,.045,-.31);
+ if(k==='siege'){
+  if([0,2,3,5].includes(beat))drum(t,beat===0?.17:beat===3?.128:.07,beat===2||beat===5);
+  if([0,1,3,4].includes(beat))bowed(root+(beat===1||beat===4?7:12),t,dt*.95,.065,-.32);
+ }
+ if(k==='dawn'&&beat===0&&bar%2===0)drum(t,.064,true);
+ for(const [at,n,span] of song.tune)if(at===i){if(k==='siege')horn(n-12,t,span*dt*.91,.083);else flute(n,t,span*dt*(k==='dusk'?.88:.94),k==='dusk'?.044:.072)}
+}
+function tick(){
+ if(!on||document.hidden||ctx.state!=='running')return;
+ const k=mood();
+ if(scoreKey!==k){scoreKey=k;cursor=0;nextBeat=ctx.currentTime+.08;scoreLabel(ashScores[k].name)}
+ const now=ctx.currentTime,dt=60/ashScores[k].bpm/2;if(nextBeat<now-.24)nextBeat=now+.06;
+ for(let i=0;i<6&&nextBeat<now+.135;i++){scheduleTick(k,cursor,nextBeat,dt);cursor=(cursor+1)%48;nextBeat+=dt}
+}
+function clearScore(){clearInterval(timer);for(const n of sources){try{n.stop()}catch(_){}}sources.clear();scoreKey=''}
+async function enableMusic(manual=false){
+ if(on||(!manual&&mutedByChoice))return;
+ const ticket=++audioRequest;
+ try{if(!ctx)initMusic();await ctx.resume();if(ticket!==audioRequest||document.hidden)return;
+  if(manual){mutedByChoice=false;try{localStorage.setItem('ashborne-score-muted','no')}catch(e){}}
+  on=true;menuMusic('♫ Music: on',true);setMaster();clearScore();tick();timer=setInterval(tick,45);
+ }catch(e){if(ticket===audioRequest){on=false;menuMusic('♫ Enable music',false);scoreLabel('Tap to try music again.')}}
+}
+$('music').onclick=()=>{if(on){on=false;++audioRequest;mutedByChoice=true;try{localStorage.setItem('ashborne-score-muted','yes')}catch(e){}clearScore();ctx.suspend().catch(()=>{});menuMusic('♫ Music: off',false);scoreLabel('')}else enableMusic(true)};
+$('vol').oninput=setMaster;
+function soundEffect(){if(on&&ctx.state==='running'){const t=ctx.currentTime+.02;harp(mood()==='siege'?62:74,t,.075,.22);harp(mood()==='siege'?65:81,t+.115,.05,.3)}}
+document.addEventListener('visibilitychange',()=>{if(!ctx||!on)return;if(document.hidden){clearScore();ctx.suspend().catch(()=>{})}else ctx.resume().then(()=>{if(on&&!document.hidden){clearScore();tick();timer=setInterval(tick,45)}}).catch(()=>{})});
+if(mutedByChoice)menuMusic('♫ Music: off',false);
+render();
 </script><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><image id="warrior-portrait-atlas" width="1774" height="887" href="warrior-portraits.jpg"/></defs></svg></body></html>
