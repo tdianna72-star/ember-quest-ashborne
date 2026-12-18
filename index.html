@@ -41,6 +41,7 @@
 @media(max-width:420px){.w-heading p{font-size:.9rem}.w-start{grid-column:1/-1}.w-portrait .w-art{min-height:130px}.w-tile-name{padding:5px}}
 @media(prefers-reduced-motion:reduce){.w-tile{transition:none}}
 .outcome-art{margin:0 auto 16px;width:min(100%,660px);border:1px solid #af8b55;border-radius:10px;overflow:hidden;background:#191926}.outcome-art svg{display:block;width:100%;height:auto;animation:outcome-reveal .32s ease-out both}.outcome-caption{margin:12px 0 16px}@keyframes outcome-reveal{from{opacity:.35;transform:scale(1.015)}to{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){.outcome-art svg{animation:none}}
+.bond-choice{border-color:#dbaf6d;background:linear-gradient(145deg,#392939,#18272c)}.bond-choice small{color:#f3cf8d}
 </style></head><body><main><header><strong>THE EMBER QUEST • EMBERFALL</strong><div class="topnav"><button class="btn" id="music" aria-pressed="false">♫ Enable music</button><label>Volume <input id="vol" type="range" min="0" max="100" value="35"></label><small id="scoreMood" aria-hidden="true" style="align-self:center;color:#e5c78f"></small><button class="btn" id="home">Main menu</button></div></header><div id="app"></div><footer class="muted" style="margin-top:24px;text-align:center;font-size:13px">An original fantasy adventure • Chapter I • Progress saved on this device</footer></main>
 <script src="artwork.js"></script><script>
 const $=id=>document.getElementById(id);
@@ -70,7 +71,7 @@ alarm:{act:'Act I — The Fall of Peace',title:'The bells of Ashborne',art:'cast
 ['Guide families into the inner keep.','The families reach shelter. Their gratitude strengthens your courage.','yard',{courage:12,xp:25,item:'Shelter Oath'}],
 ['Investigate the mysterious shadow.','You discover a trail of violet sparks leading to the dragon yard.','yard',{mana:-10,xp:20,item:'Shadow Trace'}],
 ['Reinforce the damaged gate.','The gate holds against falling rubble. The guards salute your resolve.','yard',{hp:-8,strength:8,xp:25,item:'Guardian Token'}]]},
-yard:{act:'Act I — The Fall of Peace',title:'The first Emberbond',art:'battle',text:'Two dragons wait in the ruined training yard: Ignarath, whose scales glow like coals, and Terragon, whose stone armor trembles with earth magic. Both are frightened by the shadow. One may become your companion.',choices:[
+yard:{act:'Act I — The Fall of Peace',title:'The first Emberbond',art:'battle',text:'Two dragons wait in the ruined training yard: Ignarath, whose scales glow like coals, and Terragon, whose stone armor trembles with earth magic. Both are frightened by the shadow. Each dragon unlocks a different route beneath the keep. If both join, you can switch your active companion in the Dragon Collection before entering the sanctuary.',choices:[
 ['Approach Ignarath with an open hand.','The fire dragon lowers his head. An ember seal appears on your wrist.','ruins',{bond:20,xp:30,dragon:'Ignarath'}],
 ['Kneel beside Terragon and speak gently.','Terragon touches your palm. You feel the heartbeat of the mountain.','ruins',{bond:20,xp:30,dragon:'Terragon'}],
 ['Offer both dragons a promise of freedom.','Both dragons accept your kindness. Terragon joins you and Ignarath answers your call.','ruins',{bond:25,mana:-10,xp:35,dragon:'Terragon',extra:'Ignarath'}]]},
@@ -95,6 +96,41 @@ final:{act:'Act IV — The Siege of Ashborne',title:'The final Emberbond',art:'r
 ['Seal the gate with your remaining strength.','The gate collapses and Ashborne survives the night.','end',{hp:-15,courage:10,xp:50,item:'Sealed Gate'}],
 ['Take control of the gate’s forbidden magic.','The gate bows to your command, but the dragons fall silent.','end',{corruption:40,xp:60,item:'Shadow Crown'}]]}
 };
+
+/* A companion link can earn a route item; that item unlocks a later move. */
+const companionRoutes={
+ Ignarath:{
+  item:'Flame Sigil',
+  ruin:['Ask Ignarath to burn away the cursed seal.','Ignarath burns through the curse. Behind the broken seal you recover the Flame Sigil, which can break Malachar’s chains during the siege.','relic',{mana:-10,bond:10,xp:35,item:'Flame Sigil',outcomeArt:'flame-seal'}],
+  siege:['Call Ignarath to ignite the Flame Sigil.','The Flame Sigil blazes. Ignarath’s fire breaks Malachar’s chains, and the gate begins to close.','final',{mana:-14,bond:10,corruption:-12,xp:55,item:'United Flame',outcomeArt:'flame-chains'}]
+ },
+ Terragon:{
+  item:'Stone Passage Map',
+  ruin:['Ask Terragon to open a passage through the stone.','Terragon opens a hidden stairway and reveals an old evacuation route. You take the Stone Passage Map so you can guide families through it during the siege.','relic',{mana:-8,bond:10,xp:35,item:'Stone Passage Map',outcomeArt:'stone-stair'}],
+  siege:['Lead the families through Terragon’s hidden passage.','Terragon braces the tunnel ceiling as the families escape. With everyone safely below, Aldren can weaken the Shadowbinder’s magic at the gate.','final',{mana:-8,courage:18,bond:10,xp:55,item:'Last Defense',outcomeArt:'stone-evacuation'}]
+ }
+};
+function choicesFor(node){
+ const choices=scenes[node]?.choices||[];
+ if(node==='ruins'){
+  const route=companionRoutes[state.active];
+  if(route&&state.dragons.includes(state.active))return [...choices,route.ruin];
+ }
+ if(node==='siege'){
+  for(const [dragon,route] of Object.entries(companionRoutes)){
+   if(state.dragons.includes(dragon)&&state.items.includes(route.item))return [...choices,route.siege];
+  }
+ }
+ return choices;
+}
+function routeChoiceHint(choice){
+ const art=choice[3]?.outcomeArt;
+ if(!art)return 'Choose this path';
+ if(art==='flame-seal')return 'Dragon ability · Ignarath · Unlocks a siege move';
+ if(art==='stone-stair')return 'Dragon ability · Terragon · Unlocks a siege move';
+ return art==='flame-chains'?'Unlocked by the Flame Sigil':'Unlocked by the Stone Passage Map';
+}
+
 const fresh=()=>({v:1,warrior:null,node:'alarm',hp:100,mana:75,strength:60,courage:50,bond:30,corruption:0,xp:0,dragons:[],active:null,items:[],log:[],pending:null,ending:null});
 const KEY='ember-quest-ashborne-v1',UNLOCK='ember-quest-ashborne-unlocks';
 let state=fresh(),unlocks=[];try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved?.v===1&&Number.isInteger(saved.warrior)&&warriors[saved.warrior]&&(scenes[saved.node]||saved.node==='end'))state=saved;unlocks=JSON.parse(localStorage.getItem(UNLOCK))||[]}catch(e){}
@@ -107,12 +143,12 @@ function button(text,action,primary=false){return '<button class="btn '+(primary
 function stats(){let h='<div class="stats">';for(const [label,k] of [['Health','hp'],['Mana','mana'],['Strength','strength'],['Courage','courage'],['Dragon bond','bond'],['Corruption','corruption']])h+='<div class="stat">'+label+' <b>'+state[k]+'</b>/100<div class="track"><div class="fill" style="width:'+state[k]+'%;'+(k==='corruption'?'background:#9255b1':'')+'"></div></div></div>';return h+'</div>'}
 function profile(){return '<div class="panel"><div class="kicker">Warrior • Level '+(1+Math.floor(state.xp/100))+' • '+state.xp+' XP</div><h3>'+esc(warriors[state.warrior][0])+' — '+esc(warriors[state.warrior][1])+'</h3>'+stats()+'<div class="muted">Companion: '+esc(state.active||'Not yet bonded')+' · Relics: '+esc(state.items.join(', ')||'None')+'</div><div class="actions" style="margin-top:10px">'+button('Dragon collection','collection')+button('Quest journal','journal')+'</div></div>'}
 function selectWarrior(i){if(i>=6&&!unlocks.includes(warriors[i][0]))return;state=fresh();state.warrior=i;[state.hp,state.mana,state.strength,state.courage,state.bond]=warriors[i][5];save();nav('quest');enableMusic()}
-function apply(i){if(state.pending||state.node==='end')return;const scene=scenes[state.node],c=scene?.choices[i];if(!c)return;const [label,result,next,raw]=c,d={...raw};const w=warriors[state.warrior][0];if(w==='Kael'&&d.bond>0)d.bond+=5;if(w==='Elara'&&/magic|power/i.test(label)&&d.mana<0)d.mana+=4;if(w==='Sir Valen'&&d.hp<0)d.hp=Math.min(0,d.hp+6);if(w==='Lyriana'&&/search|investigate/i.test(label))d.xp+=10;if(w==='Thorne'&&d.strength>0)d.strength+=5;if(w==='Seraphine'&&d.mana<0)d.mana=Math.min(0,d.mana+6);if(w==='Raven'&&d.corruption>0)d.corruption=Math.max(0,d.corruption-8);if(w==='Aurielle'&&d.corruption<0)d.corruption-=8;
+function apply(i){if(state.pending||state.node==='end')return;const scene=scenes[state.node],c=choicesFor(state.node)[i];if(!c)return;const [label,result,next,raw]=c,d={...raw};const w=warriors[state.warrior][0];if(w==='Kael'&&d.bond>0)d.bond+=5;if(w==='Elara'&&/magic|power/i.test(label)&&d.mana<0)d.mana+=4;if(w==='Sir Valen'&&d.hp<0)d.hp=Math.min(0,d.hp+6);if(w==='Lyriana'&&/search|investigate/i.test(label))d.xp+=10;if(w==='Thorne'&&d.strength>0)d.strength+=5;if(w==='Seraphine'&&d.mana<0)d.mana=Math.min(0,d.mana+6);if(w==='Raven'&&d.corruption>0)d.corruption=Math.max(0,d.corruption-8);if(w==='Aurielle'&&d.corruption<0)d.corruption-=8;
 const changes=[];for(const k of ['hp','mana','strength','courage','bond','corruption'])if(d[k]){const before=state[k];state[k]=cap(before+d[k]);const delta=state[k]-before;if(delta)changes.push(k+' '+(delta>0?'+':'')+delta)}
 if(state.hp===0){state.hp=15;changes.push('Allies revive you: health +15')}
 state.xp+=d.xp||0;changes.push('XP +'+(d.xp||0));for(const name of [d.dragon,d.extra])if(name&&!state.dragons.includes(name)){state.dragons.push(name);changes.push('Dragon bonded: '+name);if(!state.active)state.active=name}
 if(d.item&&!state.items.includes(d.item)){state.items.push(d.item);changes.push('Relic: '+d.item)}
-state.log.push({title:scene.title,choice:label,result});state.pending={label,result,next,changes,art:scene.art,choiceIndex:i};save();render();window.scrollTo(0,0);soundEffect()}
+state.log.push({title:scene.title,choice:label,result});state.pending={label,result,next,changes,art:scene.art,choiceIndex:i,artVariant:raw.outcomeArt||null};save();render();window.scrollTo(0,0);soundEffect()}
 function advance(){if(!state.pending)return;state.node=state.pending.next;state.pending=null;if(state.node==='end'){state.ending=state.items.includes('Shadow Crown')||state.corruption>=75?'crown':state.corruption>=40?'cost':state.items.includes('Free Emberbond')&&state.bond>=70?'legend':state.courage>=65?'guardian':'apprentice';if(state.ending==='legend'){if(!state.dragons.includes('Solaryn'))state.dragons.push('Solaryn');if(!unlocks.includes('Aurielle'))unlocks.push('Aurielle')}if(state.ending==='crown'||state.ending==='cost')if(!unlocks.includes('Raven'))unlocks.push('Raven')}save();nav('quest')}
 const endings={legend:['The Keeper of the Free Flame','The dragons reclaim their freedom. Solaryn descends in golden light. Aurielle is unlocked for future adventures.','castle'],guardian:['Guardian of Ashborne','Your courage saves the keep. The kingdom celebrates its defenders.','castle'],apprentice:['A Flame Yet to Grow','Ashborne survives. Aldren offers you a new path of training.','dungeon'],cost:['Victory at a Cost','The kingdom survives, but the shadow lingers. Raven is unlocked.','battle'],crown:['The Shadow Crown','You command forbidden magic. The dragons fall silent. Raven is unlocked.','relic']};
 
@@ -127,8 +163,10 @@ function warriorSelect(){return '<section class="w-select" aria-labelledby="w-se
 function showWarrior(i){if(screen!=='select'||!Number.isInteger(i)||!warriors[i])return;previewWarrior=i;$('warrior-details').innerHTML=warriorDetails(i);$('app').querySelectorAll('[data-action^="preview-warrior:"]').forEach((tile,j)=>tile.setAttribute('aria-pressed',String(i===j)));$('warrior-announcement').textContent=warriors[i][0]+(warriorLocked(i)?' previewed. Locked.':' selected.');}
 
 
+const companionArt={"width":1536,"height":1024,"frames":{"flame-seal":[5,5,755,501],"stone-stair":[777,5,751,501],"flame-chains":[5,518,755,501],"stone-evacuation":[777,518,751,501]}};
 const outcomeFrames={"alarm":{"width":2172,"height":724,"frames":[[9,5,706,714],[735,5,701,714],[1457,5,705,714]]},"yard":{"width":2172,"height":724,"frames":[[9,5,706,714],[735,5,701,714],[1457,5,705,714]]},"ruins":{"width":2172,"height":724,"frames":[[9,5,706,714],[735,5,701,714],[1457,5,705,714]]},"relic":{"width":2172,"height":724,"frames":[[9,5,706,714],[735,5,701,714],[1457,5,705,714]]},"war":{"width":2172,"height":724,"frames":[[9,5,706,714],[735,5,701,714],[1457,5,705,714]]},"siege":{"width":2172,"height":724,"frames":[[9,5,706,714],[735,5,701,714],[1457,5,705,714]]},"final":{"width":2172,"height":724,"frames":[[9,5,706,714],[735,5,701,714],[1457,5,705,714]]}};
 function outcomeArt(node,p){
+  if(p.artVariant&&companionArt.frames[p.artVariant]){const [x,y,w,h]=companionArt.frames[p.artVariant];return '<figure class="outcome-art"><svg role="img" aria-label="'+esc(p.result)+'" width="'+w+'" height="'+h+'" viewBox="'+[x,y,w,h].join(' ')+'" overflow="hidden"><image href="dragon-bond-outcomes.jpg" width="'+companionArt.width+'" height="'+companionArt.height+'" /></svg></figure>';}
   const i=Number.isInteger(p.choiceIndex)?p.choiceIndex:scenes[node]?.choices.findIndex(c=>c[0]===p.label);
   const atlas=outcomeFrames[node], frame=atlas?.frames[i];if(!frame)return '';
   const [x,y,w,h]=frame;
@@ -141,7 +179,7 @@ if(screen==='journal'){app.innerHTML='<div class="actions">'+button('Back to que
 if(state.warrior===null){nav('select');return}
 if(state.pending){const p=state.pending;app.innerHTML='<section class="panel ending"><div class="kicker">Your decision changes the story</div><h2>'+esc(p.label)+'</h2>'+'<div class="notice outcome-caption">'+esc(p.result)+'</div>'+outcomeArt(state.node,p)+p.changes.map(x=>'<span class="pill">'+esc(x)+'</span>').join('')+'<div class="actions" style="margin-top:16px">'+button('Continue the adventure','advance',true)+'</div></section>'+profile();return}
 if(state.node==='end'){const e=endings[state.ending]||endings.apprentice;app.innerHTML='<section class="panel ending"><div class="kicker">Quest complete</div><h2>'+e[0]+'</h2>'+img(e[2])+'<p class="notice">'+e[1]+'</p><div class="actions">'+button('Begin another adventure','new',true)+button('Review decisions','journal')+'</div></section>'+profile();return}
-const a=scenes[state.node];app.innerHTML='<section class="panel"><div class="kicker">'+a.act+' • Decision '+(state.log.length+1)+' / 7</div><h2>'+a.title+'</h2>'+img(a.art)+'<p style="margin:16px 0">'+a.text+'</p><div class="grid">'+a.choices.map((c,i)=>'<button class="choice" style="--i:'+i+'" data-action="choose:'+i+'"><span class="kicker">Choice '+String.fromCharCode(65+i)+'</span><b>'+esc(c[0])+'</b><small>Choose this path</small></button>').join('')+'</div></section>'+profile()}
+const a=scenes[state.node];app.innerHTML='<section class="panel"><div class="kicker">'+a.act+' • Decision '+(state.log.length+1)+' / 7</div><h2>'+a.title+'</h2>'+img(a.art)+'<p style="margin:16px 0">'+a.text+'</p><div class="grid">'+choicesFor(state.node).map((c,i)=>'<button class="choice'+(c[3]?.outcomeArt?' bond-choice':'')+'" style="--i:'+i+'" data-action="choose:'+i+'"><span class="kicker">Choice '+String.fromCharCode(65+i)+'</span><b>'+esc(c[0])+'</b><small>'+esc(routeChoiceHint(c))+'</small></button>').join('')+'</div></section>'+profile()}
 $('app').addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const [a,v]=b.dataset.action.split(':');if(a==='new'){previewWarrior=state.warrior??0;nav('select');$('w-select-title').focus()}else if(a==='select-back')nav('home');else if(a==='preview-warrior')showWarrior(Number(v));else if(a==='resume')nav('quest');else if(a==='collection')nav('collection');else if(a==='journal')nav('journal');else if(a==='back')nav(state.warrior===null?'home':'quest');else if(a==='warrior'){const i=Number(v);if(screen!=='select'||!warriors[i]||warriorLocked(i))return;if(state.warrior!==null&&state.node!=='end'&&!confirm('Start a new adventure and replace this saved quest?'))return;selectWarrior(i)}else if(a==='choose')apply(Number(v));else if(a==='advance')advance();else if(a==='equip'&&state.dragons.includes(v)){state.active=v;save();render()}});
 $('home').onclick=()=>nav('home');
 
