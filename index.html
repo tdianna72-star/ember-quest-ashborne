@@ -40,9 +40,9 @@
 @media(max-width:730px){.w-layout{grid-template-columns:1fr}.w-roster-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(78px,1fr);overflow-x:auto;overscroll-behavior-inline:contain;padding:3px 3px 7px;margin:0 -3px;scroll-padding:5px}.w-tile{min-width:78px}.w-portrait .w-art{aspect-ratio:.95}.w-heading{align-items:start}.w-heading .btn{padding:7px 10px;flex-shrink:0}}
 @media(max-width:420px){.w-heading p{font-size:.9rem}.w-start{grid-column:1/-1}.w-portrait .w-art{min-height:130px}.w-tile-name{padding:5px}}
 @media(prefers-reduced-motion:reduce){.w-tile{transition:none}}
-.outcome-art{margin:0 auto 16px;width:min(100%,660px);border:1px solid #af8b55;border-radius:10px;overflow:hidden;background:#191926}.outcome-art svg{display:block;width:100%;height:auto;animation:outcome-reveal .32s ease-out both}.choice-cutscene{position:relative}.choice-cutscene video{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}.choice-cutscene video.ready{opacity:1}.outcome-caption{margin:12px 0 16px}@keyframes outcome-reveal{from{opacity:.35;transform:scale(1.015)}to{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){.outcome-art svg{animation:none}}
+.outcome-art{margin:0 auto 16px;width:min(100%,660px);border:1px solid #af8b55;border-radius:10px;overflow:hidden;background:#191926}.outcome-art svg{display:block;width:100%;height:auto;animation:outcome-reveal .32s ease-out both}.choice-cutscene{position:relative}.cutscene-media video{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}.cutscene-media video.ready{opacity:1}.cutscene-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 0;max-width:660px;margin:0 auto;color:#e5c78f}.cutscene-media{position:relative}.cutscene-controls a{color:inherit}.cutscene-controls .btn{padding:5px 12px}.outcome-caption{margin:12px 0 16px}@keyframes outcome-reveal{from{opacity:.35;transform:scale(1.015)}to{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){.outcome-art svg{animation:none}}
 .bond-choice{border-color:#dbaf6d;background:linear-gradient(145deg,#392939,#18272c)}.bond-choice small{color:#f3cf8d}
-</style></head><body><main><header><strong>THE EMBER QUEST • EMBERFALL</strong><div class="topnav"><button class="btn" id="music" aria-pressed="false">♫ Enable music</button><label>Volume <input id="vol" type="range" min="0" max="100" value="35"></label><small id="scoreMood" aria-hidden="true" style="align-self:center;color:#e5c78f"></small><button class="btn" id="home">Main menu</button></div></header><div id="app"></div><footer class="muted" style="margin-top:24px;text-align:center;font-size:13px">An original fantasy adventure • Chapter I • Progress saved on this device</footer></main>
+</style></head><body><main><header><strong>THE EMBER QUEST • EMBERFALL</strong><div class="topnav"><button class="btn" id="music" aria-pressed="false">♫ Enable music</button><button class="btn" id="effects" aria-pressed="true">Effects: on</button><label>Volume <input id="vol" type="range" min="0" max="100" value="35"></label><small id="scoreMood" aria-hidden="true" style="align-self:center;color:#e5c78f"></small><button class="btn" id="home">Main menu</button></div></header><div id="app"></div><footer class="muted" style="margin-top:24px;text-align:center;font-size:13px">An original fantasy adventure • Chapter I • Progress saved on this device</footer></main>
 <script src="artwork.js"></script><script>
 const $=id=>document.getElementById(id);
 const IMG=Object.fromEntries(['castle','battle','dungeon','relic'].map(k=>[k,window.EMBER_IMAGES?.[k+'.jpg']||k+'.jpg']));
@@ -137,19 +137,19 @@ let state=fresh(),unlocks=[];try{const saved=JSON.parse(localStorage.getItem(KEY
 let screen='home';const esc=x=>String(x).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const cap=n=>Math.max(0,Math.min(100,n));
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));localStorage.setItem(UNLOCK,JSON.stringify(unlocks))}catch(e){}}
-function nav(v){screen=v;render();window.scrollTo(0,0)}
+function nav(v){stopCue();screen=v;render();window.scrollTo(0,0)}
 function img(key){return '<div class="scene"><img src="'+IMG[key]+'" alt="Cinematic fantasy setting"></div>'}
 function button(text,action,primary=false){return '<button class="btn '+(primary?'primary':'')+'" data-action="'+action+'">'+text+'</button>'}
 function stats(){let h='<div class="stats">';for(const [label,k] of [['Health','hp'],['Mana','mana'],['Strength','strength'],['Courage','courage'],['Dragon bond','bond'],['Corruption','corruption']])h+='<div class="stat">'+label+' <b>'+state[k]+'</b>/100<div class="track"><div class="fill" style="width:'+state[k]+'%;'+(k==='corruption'?'background:#9255b1':'')+'"></div></div></div>';return h+'</div>'}
 function profile(){return '<div class="panel"><div class="kicker">Warrior • Level '+(1+Math.floor(state.xp/100))+' • '+state.xp+' XP</div><h3>'+esc(warriors[state.warrior][0])+' — '+esc(warriors[state.warrior][1])+'</h3>'+stats()+'<div class="muted">Companion: '+esc(state.active||'Not yet bonded')+' · Relics: '+esc(state.items.join(', ')||'None')+'</div><div class="actions" style="margin-top:10px">'+button('Dragon collection','collection')+button('Quest journal','journal')+'</div></div>'}
-function selectWarrior(i){if(i>=6&&!unlocks.includes(warriors[i][0]))return;state=fresh();state.warrior=i;[state.hp,state.mana,state.strength,state.courage,state.bond]=warriors[i][5];save();nav('quest');enableMusic()}
+function selectWarrior(i){if(i>=6&&!unlocks.includes(warriors[i][0]))return;state=fresh();state.warrior=i;[state.hp,state.mana,state.strength,state.courage,state.bond]=warriors[i][5];save();nav('quest');enableMusic();playCue(cueKey())}
 function apply(i){if(state.pending||state.node==='end')return;const scene=scenes[state.node],c=choicesFor(state.node)[i];if(!c)return;const [label,result,next,raw]=c,d={...raw};const w=warriors[state.warrior][0];if(w==='Kael'&&d.bond>0)d.bond+=5;if(w==='Elara'&&/magic|power/i.test(label)&&d.mana<0)d.mana+=4;if(w==='Sir Valen'&&d.hp<0)d.hp=Math.min(0,d.hp+6);if(w==='Lyriana'&&/search|investigate/i.test(label))d.xp+=10;if(w==='Thorne'&&d.strength>0)d.strength+=5;if(w==='Seraphine'&&d.mana<0)d.mana=Math.min(0,d.mana+6);if(w==='Raven'&&d.corruption>0)d.corruption=Math.max(0,d.corruption-8);if(w==='Aurielle'&&d.corruption<0)d.corruption-=8;
 const changes=[];for(const k of ['hp','mana','strength','courage','bond','corruption'])if(d[k]){const before=state[k];state[k]=cap(before+d[k]);const delta=state[k]-before;if(delta)changes.push(k+' '+(delta>0?'+':'')+delta)}
 if(state.hp===0){state.hp=15;changes.push('Allies revive you: health +15')}
 state.xp+=d.xp||0;changes.push('XP +'+(d.xp||0));for(const name of [d.dragon,d.extra])if(name&&!state.dragons.includes(name)){state.dragons.push(name);changes.push('Dragon bonded: '+name);if(!state.active)state.active=name}
 if(d.item&&!state.items.includes(d.item)){state.items.push(d.item);changes.push('Relic: '+d.item)}
-state.log.push({title:scene.title,choice:label,result});state.pending={label,result,next,changes,art:scene.art,choiceIndex:i,artVariant:raw.outcomeArt||null};save();render();window.scrollTo(0,0);soundEffect()}
-function advance(){if(!state.pending)return;state.node=state.pending.next;state.pending=null;if(state.node==='end'){state.ending=state.items.includes('Shadow Crown')||state.corruption>=75?'crown':state.corruption>=40?'cost':state.items.includes('Free Emberbond')&&state.bond>=70?'legend':state.courage>=65?'guardian':'apprentice';if(state.ending==='legend'){if(!state.dragons.includes('Solaryn'))state.dragons.push('Solaryn');if(!unlocks.includes('Aurielle'))unlocks.push('Aurielle')}if(state.ending==='crown'||state.ending==='cost')if(!unlocks.includes('Raven'))unlocks.push('Raven')}save();nav('quest')}
+state.log.push({title:scene.title,choice:label,result});state.pending={label,result,next,changes,art:scene.art,choiceIndex:i,artVariant:raw.outcomeArt||null};save();render();window.scrollTo(0,0);playCue(cueKey())}
+function advance(){if(!state.pending)return;state.node=state.pending.next;state.pending=null;if(state.node==='end'){state.ending=state.items.includes('Shadow Crown')||state.corruption>=75?'crown':state.corruption>=40?'cost':state.items.includes('Free Emberbond')&&state.bond>=70?'legend':state.courage>=65?'guardian':'apprentice';if(state.ending==='legend'){if(!state.dragons.includes('Solaryn'))state.dragons.push('Solaryn');if(!unlocks.includes('Aurielle'))unlocks.push('Aurielle')}if(state.ending==='crown'||state.ending==='cost')if(!unlocks.includes('Raven'))unlocks.push('Raven')}save();nav('quest');playCue(cueKey())}
 const endings={legend:['The Keeper of the Free Flame','The dragons reclaim their freedom. Solaryn descends in golden light. Aurielle is unlocked for future adventures.','castle'],guardian:['Guardian of Ashborne','Your courage saves the keep. The kingdom celebrates its defenders.','castle'],apprentice:['A Flame Yet to Grow','Ashborne survives. Aldren offers you a new path of training.','dungeon'],cost:['Victory at a Cost','The kingdom survives, but the shadow lingers. Raven is unlocked.','battle'],crown:['The Shadow Crown','You command forbidden magic. The dragons fall silent. Raven is unlocked.','relic']};
 
 let previewWarrior=0;
@@ -169,7 +169,8 @@ function resultCutscene(p,frame,atlas,imageFile,clipId){
   const [x,y,w,h]=frame;
   const illustration='<svg role="img" aria-label="'+esc(p.result)+'" width="'+w+'" height="'+h+'" viewBox="'+[x,y,w,h].join(' ')+'" overflow="hidden"><image href="'+imageFile+'" width="'+atlas.width+'" height="'+atlas.height+'" /></svg>';
   const autoplay=window.matchMedia('(prefers-reduced-motion: reduce)').matches?'':' autoplay';
-  return '<figure class="outcome-art choice-cutscene">'+illustration+'<video controls muted playsinline preload="auto"'+autoplay+' aria-label="Play this choice’s animated cutscene" src="cutscenes/'+encodeURIComponent(clipId)+'.mp4"></video></figure>';
+  const clipPath='cutscenes/'+encodeURIComponent(clipId)+'.mp4';
+  return '<div class="cutscene-controls"><small id="clip-status" aria-live="polite">Cutscene • 5 seconds</small>'+button('Play cutscene','play-clip')+'</div><figure class="outcome-art choice-cutscene"><div class="cutscene-media">'+illustration+'<video controls muted playsinline preload="auto"'+autoplay+' aria-label="Play this choice’s animated cutscene" src="'+clipPath+'"></video></div></figure>';
 }
 function outcomeArt(node,p){
   if(p.artVariant&&companionArt.frames[p.artVariant])return resultCutscene(p,companionArt.frames[p.artVariant],companionArt,'dragon-bond-outcomes.jpg',p.artVariant);
@@ -177,15 +178,30 @@ function outcomeArt(node,p){
   const atlas=outcomeFrames[node],frame=atlas?.frames[i];if(!frame)return '';
   return resultCutscene(p,frame,atlas,'outcome-'+node+'.jpg',node+'-'+String.fromCharCode(97+i));
 }
+function setupCutscene(app){
+ const clip=app.querySelector('.choice-cutscene video');if(!clip)return;
+ const play=app.querySelector('[data-action="play-clip"]'),status=$('clip-status');
+ const failed=()=>{play.disabled=true;status.textContent='Video couldn’t load. Showing the illustration instead.';clip.remove();};
+ const ready=()=>clip.classList.add('ready');
+ let replay=false;
+ clip.addEventListener('loadeddata',ready,{once:true});
+ clip.addEventListener('playing',()=>{ready();play.textContent='Replay cutscene';if(replay){replay=false;playCue(cueKey());}});
+ clip.addEventListener('ended',()=>{replay=true;});
+ clip.addEventListener('error',failed,{once:true});
+ if(clip.readyState>=2)ready();
+ if(clip.error){failed();return;}
+ clip.defaultMuted=clip.muted=true;if(clip.autoplay)clip.play().catch(()=>{});
+ play.onclick=()=>{clip.closest('.choice-cutscene').scrollIntoView({block:'nearest'});replay=true;try{clip.currentTime=0;}catch(e){}clip.play().then(()=>{if(replay){replay=false;playCue(cueKey());}}).catch(()=>{status.textContent='Press Play on the video to start it.';});};
+}
 function render(){const app=$('app');if(screen==='home'){app.innerHTML='<section class="hero" style="--image:url('+IMG.castle+')"><div class="kicker">Chapter I • An original fantasy RPG</div><h1>The Ember Quest</h1><h2>The Siege of Ashborne</h2><p>Forge an Emberbond. Gather legendary allies. Decide the fate of Emberfall.</p><div class="actions">'+button('Begin a new adventure','new',true)+(state.warrior!==null?button('Continue saved quest','resume'):'')+button('Dragon codex','collection')+'</div></section><section class="panel"><h3>The Kingdom of Emberfall</h3><p>For centuries, warriors and dragons have protected the realm through the Emberbond. Now Malachar the Shadowbinder threatens to turn that sacred connection into a chain. Will you defend freedom or claim its power?</p></section>';return}
 if(screen==='select'){app.innerHTML=warriorSelect();return}
 if(screen==='collection'){app.innerHTML='<div class="actions">'+button('Back','back')+'</div><h2>Dragon codex</h2><p class="muted">'+state.dragons.length+' / 10 bonded in this adventure. Some species await later quests.</p><div class="grid">'+dragons.map(d=>{const owned=state.dragons.includes(d[0]);return '<article class="dragon '+(owned?'bonded':'locked')+'"><div class="rarity">'+d[2]+' • '+d[4]+'</div><h3>'+d[0]+'</h3><p>'+d[1]+' Dragon — '+d[3]+'</p>'+(owned?button(state.active===d[0]?'Active companion':'Equip companion','equip:'+d[0]):'<small>Undiscovered</small>')+'</article>'}).join('')+'</div>';return}
 if(screen==='journal'){app.innerHTML='<div class="actions">'+button('Back to quest','resume')+'</div><div class="panel"><h2>Quest journal</h2><div class="journal">'+(state.log.length?state.log.map((l,i)=>'<p><b>'+String(i+1)+'. '+esc(l.title)+'</b><br>'+esc(l.choice)+'<br><small>'+esc(l.result)+'</small></p>').join(''):'No decisions made yet.')+'</div></div>';return}
 if(state.warrior===null){nav('select');return}
-if(state.pending){const p=state.pending;app.innerHTML='<section class="panel ending"><div class="kicker">Your decision changes the story</div><h2>'+esc(p.label)+'</h2>'+'<div class="notice outcome-caption">'+esc(p.result)+'</div>'+outcomeArt(state.node,p)+p.changes.map(x=>'<span class="pill">'+esc(x)+'</span>').join('')+'<div class="actions" style="margin-top:16px">'+button('Continue the adventure','advance',true)+'</div></section>'+profile();const clip=app.querySelector('.choice-cutscene video');if(clip){clip.addEventListener('loadeddata',()=>clip.classList.add('ready'),{once:true});clip.addEventListener('error',()=>clip.remove(),{once:true});if(clip.readyState>=2)clip.classList.add('ready');clip.defaultMuted=clip.muted=true;if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)clip.play().catch(()=>{});}return}
+if(state.pending){const p=state.pending;app.innerHTML='<section class="panel ending"><div class="kicker">Your decision changes the story</div><h2>'+esc(p.label)+'</h2>'+'<div class="notice outcome-caption">'+esc(p.result)+'</div>'+outcomeArt(state.node,p)+p.changes.map(x=>'<span class="pill">'+esc(x)+'</span>').join('')+'<div class="actions" style="margin-top:16px">'+button('Continue the adventure','advance',true)+'</div></section>'+profile();setupCutscene(app);return}
 if(state.node==='end'){const e=endings[state.ending]||endings.apprentice;app.innerHTML='<section class="panel ending"><div class="kicker">Quest complete</div><h2>'+e[0]+'</h2>'+img(e[2])+'<p class="notice">'+e[1]+'</p><div class="actions">'+button('Begin another adventure','new',true)+button('Review decisions','journal')+'</div></section>'+profile();return}
 const a=scenes[state.node];app.innerHTML='<section class="panel"><div class="kicker">'+a.act+' • Decision '+(state.log.length+1)+' / 7</div><h2>'+a.title+'</h2>'+img(a.art)+'<p style="margin:16px 0">'+a.text+'</p><div class="grid">'+choicesFor(state.node).map((c,i)=>'<button class="choice'+(c[3]?.outcomeArt?' bond-choice':'')+'" style="--i:'+i+'" data-action="choose:'+i+'"><span class="kicker">Choice '+String.fromCharCode(65+i)+'</span><b>'+esc(c[0])+'</b><small>'+esc(routeChoiceHint(c))+'</small></button>').join('')+'</div></section>'+profile()}
-$('app').addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const [a,v]=b.dataset.action.split(':');if(a==='new'){previewWarrior=state.warrior??0;nav('select');$('w-select-title').focus()}else if(a==='select-back')nav('home');else if(a==='preview-warrior')showWarrior(Number(v));else if(a==='resume')nav('quest');else if(a==='collection')nav('collection');else if(a==='journal')nav('journal');else if(a==='back')nav(state.warrior===null?'home':'quest');else if(a==='warrior'){const i=Number(v);if(screen!=='select'||!warriors[i]||warriorLocked(i))return;if(state.warrior!==null&&state.node!=='end'&&!confirm('Start a new adventure and replace this saved quest?'))return;selectWarrior(i)}else if(a==='choose')apply(Number(v));else if(a==='advance')advance();else if(a==='equip'&&state.dragons.includes(v)){state.active=v;save();render()}});
+$('app').addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const [a,v]=b.dataset.action.split(':');if(a==='new'){previewWarrior=state.warrior??0;nav('select');$('w-select-title').focus()}else if(a==='select-back')nav('home');else if(a==='preview-warrior')showWarrior(Number(v));else if(a==='resume'){nav('quest');playCue(cueKey());}else if(a==='collection')nav('collection');else if(a==='journal')nav('journal');else if(a==='back')nav(state.warrior===null?'home':'quest');else if(a==='warrior'){const i=Number(v);if(screen!=='select'||!warriors[i]||warriorLocked(i))return;if(state.warrior!==null&&state.node!=='end'&&!confirm('Start a new adventure and replace this saved quest?'))return;selectWarrior(i)}else if(a==='choose')apply(Number(v));else if(a==='advance')advance();else if(a==='equip'&&state.dragons.includes(v)){state.active=v;save();render()}});
 $('home').onclick=()=>nav('home');
 
 /* Original Emberfall score. No network calls, voice, or audio downloads. */
@@ -259,10 +275,124 @@ async function enableMusic(manual=false){
   on=true;menuMusic('♫ Music: on',true);setMaster();clearScore();tick();timer=setInterval(tick,45);
  }catch(e){if(ticket===audioRequest){on=false;menuMusic('♫ Enable music',false);scoreLabel('Tap to try music again.')}}
 }
-$('music').onclick=()=>{if(on){on=false;++audioRequest;mutedByChoice=true;try{localStorage.setItem('ashborne-score-muted','yes')}catch(e){}clearScore();ctx.suspend().catch(()=>{});menuMusic('♫ Music: off',false);scoreLabel('')}else enableMusic(true)};
+$('music').onclick=()=>{if(on){on=false;++audioRequest;mutedByChoice=true;try{localStorage.setItem('ashborne-score-muted','yes')}catch(e){}clearScore();menuMusic('♫ Music: off',false);scoreLabel('')}else enableMusic(true)};
 $('vol').oninput=setMaster;
-function soundEffect(){if(on&&ctx.state==='running'){const t=ctx.currentTime+.02;harp(mood()==='siege'?62:74,t,.075,.22);harp(mood()==='siege'?65:81,t+.115,.05,.3)}}
-document.addEventListener('visibilitychange',()=>{if(!ctx||!on)return;if(document.hidden){clearScore();ctx.suspend().catch(()=>{})}else ctx.resume().then(()=>{if(on&&!document.hidden){clearScore();tick();timer=setInterval(tick,45)}}).catch(()=>{})});
+
+// Sound design is separate from the score. Recipes are indexed by the same keys as the result videos.
+const sceneCues={alarm:'bell',yard:'yard',ruins:'stairs',relic:'relic',war:'horns',siege:'battle',final:'gate'};
+const outcomeCues={
+ alarm:['shelter','trace','brace'],yard:['ember','earth','dual'],
+ ruins:['arch','lever','whisper'],relic:['forest','heal','crack'],
+ war:['storm','guard','shadow'],siege:['shield','escape','forbidden'],
+ final:['freedom','collapse','command']
+};
+const endingsCues={legend:'freedom',guardian:'shelter',crown:'command',cost:'collapse',apprentice:'heal'};
+let fxMuted=false;try{fxMuted=localStorage.getItem('ashborne-effects-muted')==='yes'}catch(e){}
+let fxRun=0,fxGroup=null,fxNodes=new Set();
+function cueKey(){
+ if(screen!=='quest')return '';
+ if(state.node==='end')return endingsCues[state.ending]||'heal';
+ const p=state.pending;
+ if(!p)return sceneCues[state.node];
+ if(p.artVariant)return p.artVariant;
+ const i=Number.isInteger(p.choiceIndex)?p.choiceIndex:scenes[state.node]?.choices.findIndex(c=>c[0]===p.label);
+ return outcomeCues[state.node]?.[i];
+}
+function stopCue(){
+ const now=ctx?.currentTime||0;++fxRun;
+ const group=fxGroup;if(group){group.gain.cancelScheduledValues(now);group.gain.setTargetAtTime(0,now,.012);}
+ for(const n of fxNodes){try{n.stop(now+.045)}catch(e){}}
+ fxNodes=new Set();fxGroup=null;
+}
+function updateFx(){const b=$('effects');b.textContent=fxMuted?'Effects: off':'Effects: on';b.setAttribute('aria-pressed',String(!fxMuted))}
+$('effects').onclick=()=>{fxMuted=!fxMuted;try{localStorage.setItem('ashborne-effects-muted',fxMuted?'yes':'no')}catch(e){}updateFx();if(fxMuted)stopCue();else playCue(cueKey());};
+function fxStart(source,t,d){
+ const group=fxGroup,nodeSet=fxNodes;
+ nodeSet.add(source);source.onended=()=>{nodeSet.delete(source);if(nodeSet.size===0&&group){group.roomIn.disconnect();group.disconnect();if(fxGroup===group)fxGroup=null;}};
+ source.start(t);source.stop(t+d+.025);
+}
+function fxVoice(source,t,d,vol,attack,filter){
+ const g=ctx.createGain();if(filter)source.connect(filter).connect(g);else source.connect(g);
+ swell(g,t,d,vol,attack);g.connect(fxGroup);
+ const roomSend=ctx.createGain();roomSend.gain.value=.38;g.connect(roomSend).connect(fxGroup.roomIn);
+ fxStart(source,t,d);
+}
+function fxTone(t,d,hz,to,vol,type='sine',attack=.04){
+ const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(hz,t);
+ if(to!==hz)o.frequency.exponentialRampToValueAtTime(to,t+d*.85);
+ fxVoice(o,t,d,vol,attack);
+}
+function fxAir(t,d,hz,to,vol,type='bandpass',attack=.07){
+ const n=ctx.createBufferSource(),f=ctx.createBiquadFilter();n.buffer=noise;n.loop=true;f.type=type;f.Q.value=type==='bandpass'?1.07:.55;
+ f.frequency.setValueAtTime(hz,t);if(to!==hz)f.frequency.exponentialRampToValueAtTime(to,t+d*.88);
+ fxVoice(n,t,d,vol,attack,f);
+}
+function fxBell(t,hz,gain=.8){
+ // Inharmonic bronze partials, with a long low hum after the clapper.
+ [[.5,.13,3.45],[1,.30,2.9],[1.19,.11,2.06],[1.51,.20,2.48],[2.02,.12,1.54],[2.47,.095,.98],[3.18,.048,.51],[4.22,.028,.27]].forEach(([m,v,d])=>fxTone(t,d,hz*m,hz*m*.998,v*gain,'sine',.011));
+ fxAir(t,.12,3150,1760,.079*gain,'bandpass',.006);
+}
+const sprites={
+ bell:[['b',0,222,1],['b',.84,222,.89],['b',1.69,222,.78]],
+ yard:[['a',0,1.55,390,185,.11],['r',.25,1.1,106,58,.20],['r',1.06,.74,82,49,.13]],
+ stairs:[['a',0,1.52,640,330,.075],['s',.13,.7],['s',.50,.65],['s',.9,.78],['m',1.1,401,1]],
+ relic:[['m',0,327,1],['m',.36,491,1],['a',.10,1.9,1400,2150,.065]],
+ horns:[['h',0,116,.88],['h',.35,139,.70],['i',.83,.65],['i',1.18,.7]],
+ battle:[['h',0,84,1],['i',.06,1],['a',.3,1.85,360,118,.145],['i',.49,.87],['r',.72,1.5,106,45,.20]],
+ gate:[['a',0,2.25,430,1820,.13],['m',.12,189,1],['a',.6,1.53,289,101,.12]],
+ shelter:[['s',.04,.58],['s',.29,.60],['i',.71,.45],['m',.82,392,.9]],
+ trace:[['a',0,1.45,480,1280,.087],['m',.22,383,.68],['m',.51,519,.72],['m',.85,667,.66],['m',1.21,780,.58]],
+ brace:[['i',0,1],['a',.10,.98,720,188,.19],['i',.3,.86],['i',.57,.58]],
+ ember:[['r',0,1.42,113,65,.21],['f',.31,.65],['m',.56,455,1]],
+ earth:[['r',0,1.45,71,43,.21],['i',.31,.61],['i',.70,.64],['m',.88,248,.72]],
+ dual:[['r',0,.88,103,62,.20],['r',.22,1.1,80,45,.18],['m',.64,293,.78],['m',.81,438,.80]],
+ arch:[['a',0,1.38,305,142,.15],['i',.47,.75],['m',.68,349,.88],['a',.72,1.08,1580,2750,.061]],
+ lever:[['l',0,.79],['l',.24,1.04],['a',.64,.64,1300,750,.088]],
+ whisper:[['a',0,1.8,750,1830,.105],['r',.05,1.6,177,98,.14],['m',.94,269,.72]],
+ forest:[['a',0,1.55,1220,520,.091],['r',.22,.88,116,74,.14],['m',.50,391,1],['m',.87,584,.83]],
+ heal:[['m',0,392,1],['m',.23,523,.8],['m',.47,659,.75],['a',.20,1.3,1460,2480,.065]],
+ crack:[['l',0,1],['l',.16,.88],['a',.17,1.2,1760,250,.13],['r',.33,1.60,176,62,.14]],
+ storm:[['a',0,.38,3250,950,.21],['l',.12,1.2],['i',.29,1.0],['r',.31,1.79,135,44,.23],['a',.72,1.56,442,121,.15]],
+ guard:[['s',0,.91],['s',.27,.95],['i',.47,1.2],['h',.65,144,.75]],
+ shadow:[['a',0,1.9,562,252,.15],['r',.10,1.73,91,43,.20],['m',.90,205,.76]],
+ shield:[['f',0,.99],['m',.14,283,.88],['m',.40,424,.79],['a',.42,1.64,2300,1250,.066]],
+ escape:[['s',0,.75],['s',.26,.65],['s',.47,.62],['s',.69,.47],['a',.8,1.07,850,1760,.091]],
+ forbidden:[['a',0,1.7,1900,435,.17],['r',.06,1.95,198,50,.22],['l',.54,.79]],
+ freedom:[['m',0,392,.95],['m',.18,523,.94],['m',.39,587,.8],['m',.66,784,.75],['a',.45,1.74,440,1010,.103]],
+ collapse:[['i',0,1.17],['i',.21,1.08],['a',.16,2.22,1170,165,.186],['i',.59,.75],['r',.3,1.87,74,43,.181]],
+ command:[['r',0,2.22,179,49,.23],['a',.08,1.68,1720,578,.103],['l',.72,.76]],
+ 'flame-seal':[['f',0,1.18],['l',.61,.88],['i',.81,.61],['m',1,459,.95]],
+ 'stone-stair':[['i',0,.90],['a',.06,1.54,774,160,.18],['i',.47,.72],['s',.82,.75],['s',1.1,.59]],
+ 'flame-chains':[['f',0,1.15],['l',.35,1.11],['l',.66,.9],['i',.88,.85],['m',1.1,393,.89]],
+ 'stone-evacuation':[['i',0,.75],['a',.1,1.7,509,187,.135],['s',.39,.81],['s',.69,.72],['s',1.02,.66],['m',1.2,302,.73]]
+};
+const fxParts={
+ b:fxBell,a:fxAir,
+ r:(t,d,hi,lo,v)=>{fxTone(t,d,hi,lo,v,'triangle',.12);fxAir(t,d*.83,380,147,v*.63,'lowpass',.13)},
+ m:(t,hz,v)=>{fxTone(t,1.46,hz,hz*.998,.19*v,'sine',.065);fxTone(t,.79,hz*2.01,hz*2,.061*v,'sine',.041)},
+ s:(t,v)=>{fxAir(t,.32,475,150,.125*v,'bandpass',.012);fxAir(t,.19,1720,620,.067*v,'bandpass',.024)},
+ l:(t,v)=>{fxAir(t,.17,3520,920,.165*v,'bandpass',.006);fxTone(t,.35,1240,876,.067*v,'triangle',.009)},
+ i:(t,v)=>{fxTone(t,.67,104,43,.18*v,'sine',.012);fxAir(t,.65,683,193,.22*v,'lowpass',.019)},
+ f:(t,v)=>{fxAir(t,1.25,760,2050,.235*v,'bandpass',.125);fxAir(t,.94,2590,808,.139*v,'bandpass',.04)},
+ h:(t,hz,v)=>{fxTone(t,1.2,hz,hz*.986,.164*v,'triangle',.20);fxTone(t,.99,hz*2,hz*1.96,.051*v,'triangle',.24)}
+};
+async function playCue(key){
+ stopCue();const ticket=fxRun;if(fxMuted||document.hidden||!Object.hasOwn(sprites,key))return;
+ try{
+  if(!ctx)initMusic();if(ctx.state!=='running')await ctx.resume();
+  if(ticket!==fxRun||fxMuted||document.hidden||ctx.state!=='running')return;
+  fxGroup=ctx.createGain();fxGroup.gain.value=1;fxGroup.connect(bus);
+  const rev=ctx.createGain();rev.gain.value=1;fxGroup.roomIn=rev;rev.connect(wet);
+  const start=ctx.currentTime+.026;for(const [id,delay,...args] of sprites[key])fxParts[id](start+delay,...args);
+ }catch(e){stopCue();}
+}
+
+document.addEventListener('visibilitychange',()=>{
+ if(!ctx)return;
+ if(document.hidden){clearScore();stopCue();ctx.suspend().catch(()=>{});}
+ else if(on)ctx.resume().then(()=>{if(on&&!document.hidden){clearScore();tick();timer=setInterval(tick,45)}}).catch(()=>{});
+});
+updateFx();
 if(mutedByChoice)menuMusic('♫ Music: off',false);
 render();
 </script><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><image id="warrior-portrait-atlas" width="1774" height="887" href="warrior-portraits.jpg"/></defs></svg></body></html>
