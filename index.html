@@ -40,8 +40,9 @@
 @media(max-width:730px){.w-layout{grid-template-columns:1fr}.w-roster-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(78px,1fr);overflow-x:auto;overscroll-behavior-inline:contain;padding:3px 3px 7px;margin:0 -3px;scroll-padding:5px}.w-tile{min-width:78px}.w-portrait .w-art{aspect-ratio:.95}.w-heading{align-items:start}.w-heading .btn{padding:7px 10px;flex-shrink:0}}
 @media(max-width:420px){.w-heading p{font-size:.9rem}.w-start{grid-column:1/-1}.w-portrait .w-art{min-height:130px}.w-tile-name{padding:5px}}
 @media(prefers-reduced-motion:reduce){.w-tile{transition:none}}
-.outcome-art{margin:0 auto 16px;width:min(100%,660px);border:1px solid #af8b55;border-radius:10px;overflow:hidden;background:#191926}.outcome-art svg{display:block;width:100%;height:auto;animation:outcome-reveal .32s ease-out both}.choice-cutscene{position:relative}.cutscene-media video{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}.cutscene-media video.ready{opacity:1}.cutscene-media video.cinematic-full-frame{object-fit:contain;background:#101018}.cutscene-media video::cue{color:#fff;background-color:rgba(10,9,16,.9);font-family:system-ui,sans-serif;font-weight:650}.cutscene-caption-fallback{display:none;position:absolute;left:6%;right:6%;bottom:3rem;padding:.35rem .55rem;margin:0;background:rgba(10,9,16,.9);color:#fff;border-radius:4px;font:650 clamp(.85rem,2.8vw,1.1rem)/1.3 system-ui,sans-serif;text-align:center;pointer-events:none}.cutscene-media video.ready+.cutscene-caption-fallback{display:block}.outcome-caption{max-width:64ch;margin-inline:auto;font-size:clamp(1rem,2.7vw,1.16rem);line-height:1.55}.cutscene-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 0;max-width:660px;margin:0 auto;color:#e5c78f}.cutscene-media{position:relative}.cutscene-controls a{color:inherit}.cutscene-controls .btn{padding:5px 12px}.outcome-caption{margin:12px 0 16px}@keyframes outcome-reveal{from{opacity:.35;transform:scale(1.015)}to{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){.outcome-art svg{animation:none}}
+.outcome-art{margin:0 auto 16px;width:min(100%,660px);border:1px solid #af8b55;border-radius:10px;overflow:hidden;background:#191926}.outcome-art svg{display:block;width:100%;height:auto;animation:outcome-reveal .32s ease-out both}.choice-cutscene{position:relative}.cutscene-media video{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}.cutscene-media video.ready{opacity:1}.cutscene-media video.cinematic-full-frame{object-fit:contain;background:#101018}.cutscene-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 0;max-width:660px;margin:0 auto;color:#e5c78f}.cutscene-media{position:relative}.cutscene-controls a{color:inherit}.cutscene-controls .btn{padding:5px 12px}@keyframes outcome-reveal{from{opacity:.35;transform:scale(1.015)}to{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){.outcome-art svg{animation:none}}
 .bond-choice{border-color:#dbaf6d;background:linear-gradient(145deg,#392939,#18272c)}.bond-choice small{color:#f3cf8d}
+.notice.outcome-caption{max-width:660px;margin:12px auto 18px;padding:14px 16px;color:#fff7e8;font-family:system-ui,sans-serif;font-size:clamp(1.18rem,2.8vw,1.5rem);font-weight:700;line-height:1.45;text-align:left}
 </style></head><body><main><header><strong>THE EMBER QUEST • EMBERFALL</strong><div class="topnav"><button class="btn" id="music" aria-pressed="false">♫ Enable music</button><button class="btn" id="effects" aria-pressed="true">Effects: on</button><label>Volume <input id="vol" type="range" min="0" max="100" value="35"></label><small id="scoreMood" aria-hidden="true" style="align-self:center;color:#e5c78f"></small><button class="btn" id="home">Main menu</button></div></header><div id="app"></div><footer class="muted" style="margin-top:24px;text-align:center;font-size:13px">An original fantasy adventure • Chapter I • Progress saved on this device</footer></main>
 <script src="artwork.js"></script><script>
 const $=id=>document.getElementById(id);
@@ -198,31 +199,7 @@ function setupCutscene(app){
  const play=app.querySelector('[data-action="play-clip"]'),status=$('clip-status');
  const c=currentCutscene={clip,hasTrack:clip.hasAttribute('data-soundtrack'),source:null,blocked:false,cued:false};
  const active=()=>currentCutscene===c;
- const caption=app.querySelector('.outcome-caption')?.textContent.trim();
  const ready=()=>{if(active())clip.classList.add('ready');};
- if(caption){
-  let fallback=null;
-  const addSubtitles=()=>{
-   if(!active())return;
-   try{
-    if(!window.VTTCue)throw Error('No text-track support');
-    const track=clip.addTextTrack('subtitles','Choice outcome','en');
-    const line=new window.VTTCue(0,Number.isFinite(clip.duration)?clip.duration+.10:30,caption);
-    line.size=88;
-    track.addCue(line);track.mode='showing';
-   }catch(e){
-    fallback=document.createElement('div');
-    fallback.className='cutscene-caption-fallback';
-    fallback.setAttribute('aria-hidden','true');
-    fallback.textContent=caption;
-    clip.parentNode.append(fallback);
-   }
-  };
-  if(clip.readyState>=1)addSubtitles();
-  else clip.addEventListener('loadedmetadata',addSubtitles,{once:true});
-  clip.addEventListener('error',()=>fallback?.remove(),{once:true});
- }
-
  const cue=()=>{if(active()&&!c.cued&&!fxMuted&&!document.hidden&&(!c.hasTrack||c.blocked)){c.cued=true;playCue(cueKey());}};
  const failed=()=>{if(!active())return;disposeCutscene();play.disabled=true;status.textContent='Video couldn’t load. Showing the illustration instead.';clip.remove();playCue(cueKey());};
  function prepareSound(){
