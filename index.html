@@ -138,7 +138,12 @@ let state=fresh(),unlocks=[];try{const saved=JSON.parse(localStorage.getItem(KEY
 let screen='home';const esc=x=>String(x).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const cap=n=>Math.max(0,Math.min(100,n));
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));localStorage.setItem(UNLOCK,JSON.stringify(unlocks))}catch(e){}}
-function nav(v){stopCue();screen=v;render();window.scrollTo(0,0)}
+function nav(v){
+ const changesSelection=(screen==='select')!==(v==='select');
+ stopCue();screen=v;render();window.scrollTo(0,0);
+ if(changesSelection&&on){clearScore();tick();timer=setInterval(tick,45);}
+ if(v==='select')enableMusic();
+}
 function img(key){return '<div class="scene"><img src="'+IMG[key]+'" alt="Cinematic fantasy setting"></div>'}
 function button(text,action,primary=false){return '<button class="btn '+(primary?'primary':'')+'" data-action="'+action+'">'+text+'</button>'}
 function stats(){let h='<div class="stats">';for(const [label,k] of [['Health','hp'],['Mana','mana'],['Strength','strength'],['Courage','courage'],['Dragon bond','bond'],['Corruption','corruption']])h+='<div class="stat">'+label+' <b>'+state[k]+'</b>/100<div class="track"><div class="fill" style="width:'+state[k]+'%;'+(k==='corruption'?'background:#9255b1':'')+'"></div></div></div>';return h+'</div>'}
@@ -258,6 +263,10 @@ $('home').onclick=()=>nav('home');
 
 /* Original Emberfall score. No network calls, voice, or audio downloads. */
 const ashScores={
+ selection:{name:'The Hall of Banners',bpm:88,
+  root:[55,57,54,59,52,55,57,50],
+  chords:[[67,71,74,78],[69,73,76,83],[66,69,73,76],[66,71,74,78],[67,71,76,78],[67,71,74,81],[69,73,76,79],[66,69,74,81]],
+  tune:[[0,74,2],[2,78,1],[3,81,3],[6,83,2],[8,81,1],[9,76,3],[12,73,2],[14,76,1],[15,78,3],[18,81,2],[20,78,1],[21,74,3],[24,76,2],[26,78,1],[27,83,3],[30,81,2],[32,79,1],[33,78,3],[36,76,2],[38,73,1],[39,74,1],[40,76,2],[42,78,2],[44,76,1],[45,74,3]]},
  calm:{name:'The Emberfall theme',bpm:92,root:[50,48,43,45,50,48,43,50],chords:[[62,65,69],[60,64,67],[59,62,67],[60,64,69],[62,65,69],[60,64,67],[59,62,67],[62,65,69]],tune:[[0,69,2],[2,72,1],[3,74,2],[5,76,1],[6,77,3],[9,76,2],[11,74,1],[12,71,2],[14,74,1],[15,76,2],[17,79,1],[18,76,3],[21,72,2],[23,69,1],[24,69,2],[26,72,1],[27,74,2],[29,81,1],[30,79,3],[33,76,2],[35,72,1],[36,71,2],[38,74,1],[39,76,2],[41,67,1],[42,69,1],[43,72,1],[44,74,4]]},
  dusk:{name:'Beneath the Keep',bpm:80,root:[50,46,43,45,50,48,46,50],chords:[[57,62,65],[58,62,65],[55,58,62],[57,61,64],[57,62,65],[55,60,64],[58,62,65],[57,62,65]],tune:[[0,74,4],[8,69,2],[13,67,3],[19,73,2],[22,69,2],[25,65,3],[30,64,2],[34,67,2],[38,65,3],[43,62,4]]},
  siege:{name:'The Siege drums',bpm:120,root:[38,38,34,36,38,38,34,33],chords:[[50,53,57],[50,53,57],[46,50,53],[48,52,55],[50,53,57],[50,53,57],[46,50,53],[45,49,52]],tune:[[0,62,3],[3,65,2],[6,67,3],[9,69,3],[12,70,3],[15,69,2],[18,67,3],[21,64,3],[24,62,3],[27,65,2],[30,69,3],[33,74,3],[36,70,3],[39,69,2],[42,73,2],[45,69,2]]},
@@ -266,7 +275,7 @@ const ashScores={
 let ctx,bus,dry,wet,noise,on=false,timer,cursor=0,nextBeat=0,scoreKey='',audioRequest=0;
 let mutedByChoice=false;try{mutedByChoice=localStorage.getItem('ashborne-score-muted')==='yes'}catch(e){}
 const sources=new Set(),pitch=n=>440*2**((n-69)/12);
-function mood(){if(screen!=='quest')return 'calm';if(state.node==='end')return ['crown','cost'].includes(state.ending)?'dusk':'dawn';if(['siege','final','war'].includes(state.node)||state.corruption>=40)return 'siege';if(['ruins','relic'].includes(state.node)||state.corruption>=20)return 'dusk';return 'calm'}
+function mood(){if(screen==='select')return 'selection';if(screen!=='quest')return 'calm';if(state.node==='end')return ['crown','cost'].includes(state.ending)?'dusk':'dawn';if(['siege','final','war'].includes(state.node)||state.corruption>=40)return 'siege';if(['ruins','relic'].includes(state.node)||state.corruption>=20)return 'dusk';return 'calm'}
 function menuMusic(label,press){$('music').textContent=label;$('music').setAttribute('aria-pressed',String(press))}
 function scoreLabel(x){$('scoreMood').textContent=x}
 function setMaster(){syncCutsceneSound();if(!bus)return;bus.gain.setTargetAtTime((Number($('vol').value)/100)**1.15*.89,ctx.currentTime,.055)}
@@ -298,6 +307,14 @@ function drum(t,vel,light=false){
 }
 function scheduleTick(k,i,t,dt){
  const song=ashScores[k],bar=Math.floor(i/6),beat=i%6,chord=song.chords[bar],root=song.root[bar];
+ if(k==='selection'){
+  if(beat===0)harp(root,t,.082,-.24);
+  const note=chord[[0,1,2,1,3,2][beat]];
+  harp(note,t,(beat===0||beat===3)?.094:.058,beat%2?-.30:.22);
+  if(beat===3&&bar%2===0)oscillator(chord[3]+12,t,dt*2.65,.027,'sine',.38,.014,0);
+  for(const [at,n,span] of song.tune)if(at===i)flute(n,t,span*dt*.93,.078);
+  return;
+ }
  if(beat===0){
   bowed(root,t,dt*6.75,k==='siege'?.074:.043,-.21);
   chord.slice(0,k==='calm'?2:3).forEach((n,j)=>bowed(n,t+j*.035,dt*6.35,(k==='dusk'?.022:.031),j===0?-.18:.33))
