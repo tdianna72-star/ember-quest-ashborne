@@ -253,7 +253,7 @@ h1,h2,h3.w-title{line-height:1.1}
 .dragon-book .turn button{min-height:48px}
 .dragon-book .w-start button{min-height:48px}
 @media(max-height:680px){.dragon-book .w-bio{gap:4px}.dragon-book .w-ability{padding:6px}}
-</style><!--Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra'
+.dragon-book .w-art.hidden-dragon{background:radial-gradient(ellipse at 55% 42%,#414357,#171824 70%);color:#bba478}.hidden-dragon svg{animation:none!important}</style><!--Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra'
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -440,7 +440,21 @@ const KEY='ember-quest-ashborne-v1',UNLOCK='ember-quest-ashborne-unlocks';
 let state=fresh(),unlocks=[];try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved?.v===1&&Number.isInteger(saved.warrior)&&warriors[saved.warrior]&&(scenes[saved.node]||saved.node==='end'))state=saved;unlocks=JSON.parse(localStorage.getItem(UNLOCK))||[]}catch(e){}
 let screen='home';const esc=x=>String(x).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const cap=n=>Math.max(0,Math.min(100,n));
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state));localStorage.setItem(UNLOCK,JSON.stringify(unlocks))}catch(e){}}
+const BOOK_KEY='ashborne-dragon-book-v1';
+const rewards={'Royal Alliance':'Frostveil','Last Defense':'Tiderion','United Flame':'Magmorath','Sanctuary Map':'Aetherion'};
+const discovered=new Set();
+function rememberDragons(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(BOOK_KEY)||'[]');
+  if(Array.isArray(saved))for(const d of dragons)if(saved.includes(d[0]))discovered.add(d[0])
+ }catch{}
+ for(const name of state.dragons)discovered.add(name);
+ if(unlocks.includes('Aurielle'))discovered.add('Solaryn');
+ try{localStorage.setItem(BOOK_KEY,JSON.stringify([...discovered]))}catch{}
+}
+for(const item of state.items)if(rewards[item]&&!state.dragons.includes(rewards[item]))state.dragons.push(rewards[item]);
+rememberDragons();
+function save(){rememberDragons();try{localStorage.setItem(KEY,JSON.stringify(state));localStorage.setItem(UNLOCK,JSON.stringify(unlocks))}catch(e){}}
 function nav(v){
  if(v==='collection')dragonIndex=Math.max(0,dragons.findIndex(d=>d[0]===state.active));
  const changesSelection=(screen==='select')!==(v==='select');
@@ -467,11 +481,11 @@ function selectWarrior(i){if(i>=6&&!unlocks.includes(warriors[i][0]))return;stat
 function apply(i){if(state.pending||state.node==='end')return;const scene=scenes[state.node],c=choicesFor(state.node)[i];if(!c)return;const [label,result,next,raw]=c,d={...raw};const w=warriors[state.warrior][0];if(w==='Kael'&&d.bond>0)d.bond+=5;if(w==='Elara'&&((state.node==='ruins'&&i===0)||(state.node==='relic'&&i===0)||(state.node==='siege'&&i===0))&&d.mana<0)d.mana+=4;if(w==='Sir Valen'&&d.hp<0)d.hp=Math.min(0,d.hp+6);if(w==='Lyriana'&&['alarm','ruins'].includes(state.node)&&i===1)d.xp+=10;if(w==='Thorne'&&d.strength>0)d.strength+=5;if(w==='Seraphine'&&d.mana<0)d.mana=Math.min(0,d.mana+6);if(w==='Raven'&&d.corruption>0)d.corruption=Math.max(0,d.corruption-8);if(w==='Aurielle'&&d.corruption<0)d.corruption-=8;
 const changes=[];for(const k of ['hp','mana','strength','courage','bond','corruption'])if(d[k]){const before=state[k];state[k]=cap(before+d[k]);const delta=state[k]-before;if(delta)changes.push(({hp:'Health',mana:'Magic',strength:'Strength',bond:'Trust',courage:'Bravery',corruption:'Dark spell'})[k]+' '+(delta>0?'+':'')+delta)}
 if(state.hp===0){state.hp=15;changes.push('Allies revive you: health +15')}
-state.xp+=d.xp||0;changes.push('Points +'+(d.xp||0));for(const name of [d.dragon,d.extra])if(name&&!state.dragons.includes(name)){state.dragons.push(name);changes.push('New friend: '+name);if(!state.active)state.active=name}
+state.xp+=d.xp||0;changes.push('Points +'+(d.xp||0));for(const name of [d.dragon,d.extra,rewards[d.item]])if(name&&!state.dragons.includes(name)){state.dragons.push(name);changes.push((discovered.has(name)?'Friend: ':'Unlocked: ')+name);if(!state.active)state.active=name}
 if(d.item&&!state.items.includes(d.item)){state.items.push(d.item);changes.push('Gift: '+giftName(d.item))}
 state.log.push({title:scene.title,choice:label,result});state.pending={label,result,next,changes,art:scene.art,choiceIndex:i,artVariant:raw.outcomeArt||null};stopCue();save();render();window.scrollTo(0,0)}
 function advance(){if(!state.pending)return;state.node=state.pending.next;state.pending=null;if(state.node==='end'){state.ending=state.items.includes('Shadow Crown')||state.corruption>=75?'crown':state.corruption>=40?'cost':state.items.includes('Free Emberbond')&&state.bond>=70?'legend':state.courage>=65?'guardian':'apprentice';if(state.ending==='legend'){if(!state.dragons.includes('Solaryn'))state.dragons.push('Solaryn');if(!unlocks.includes('Aurielle'))unlocks.push('Aurielle')}if(state.ending==='crown'||state.ending==='cost')if(!unlocks.includes('Raven'))unlocks.push('Raven')}save();nav('quest');playCue(cueKey())}
-const endings={legend:['The Free Flame','The dragons circle the castle at sunrise. Solaryn, a golden dragon, lands beside you. You can play as Aurielle next time.','castle'],guardian:['Hero of Ashborne','Your courage saved Ashborne. As you cross the bridge, the crowd sings a new song about you!','castle'],apprentice:['A Small Spark','Ashborne is safe. Aldren hands you a wooden sword. “Meet me here tomorrow. Your training starts at dawn!”','dungeon'],cost:['A Dark Win','The town is safe, but a shadow still moves along the wall. You can play as Raven next time.','battle'],crown:['The Shadow Crown','A crown of shadows rests on your head. The castle is yours, but the skies are empty. You can play as Raven next time.','relic']};
+const endings={legend:['The Free Flame','The dragons circle the castle at sunrise. Solaryn, a golden dragon, lands beside you. Solaryn is now unlocked! You can play as Aurielle next time.','castle'],guardian:['Hero of Ashborne','Your courage saved Ashborne. As you cross the bridge, the crowd sings a new song about you!','castle'],apprentice:['A Small Spark','Ashborne is safe. Aldren hands you a wooden sword. “Meet me here tomorrow. Your training starts at dawn!”','dungeon'],cost:['A Dark Win','The town is safe, but a shadow still moves along the wall. You can play as Raven next time.','battle'],crown:['The Shadow Crown','A crown of shadows rests on your head. The castle is yours, but the skies are empty. You can play as Raven next time.','relic']};
 
 let previewWarrior=0;
 function warriorLocked(i){return i>=6&&!unlocks.includes(warriors[i][0])}
@@ -516,18 +530,25 @@ function warriorSelect(){return '<section class="w-select"><h2 id="w-select-titl
 
 
 const dragonColors=['#ff9960','#c4e989','#a5eaff','#75e3e7','#a6ed76','#b5c7ff','#cb98ff','#ff9366','#ffe6a0','#cea6ff'];
-const dragonHints=['Offer a hand in the dragon yard.','Speak softly in the dragon yard.','Look for this dragon in a later adventure.','Look for this dragon in a later adventure.','Share your power with the trapped dragon.','Break the chains above the tower.','Make a deal with the shadows.','Look for this dragon in a later adventure.','Earn The Free Flame ending.','Look for this dragon in a later adventure.'];
+const dragonHints=['Offer a hand in the dragon yard.','Speak softly in the dragon yard.','Help the guards make the walls stronger.','Keep the families safe while Aldren guards the gate.','Share your power with the trapped dragon.','Break the chains above the tower.','Make a deal with the shadows.','Join your magic with your friends at the gate.','Earn The Free Flame ending.','Find the secret switch under the castle.'];
 let dragonIndex=0;
 function dragonArt(i){
+ if(!discovered.has(dragons[i][0]))return `<span class="w-art hidden-dragon" role="img" aria-label="Locked dragon">
+ <svg viewBox="0 0 320 320" aria-hidden="true">
+ <path fill="#0b101c" stroke="currentColor" stroke-width="2" d="M27 339Q103 238 82 179L38 203 65 151 21 149 83 113 38 83 109 91Q62 50 64 18Q105 64 156 68L131 25 198 81 219 87 245 127 294 145 282 177 245 176 204 158 252 197 276 190 256 214 213 204 162 164Q154 195 201 237L283 339Z"/>
+ <path fill="currentColor" d="M178 105l40 10 -16 8z"/>
+ <g stroke="#f6d394" stroke-width="7" fill="#181928"><circle cx="160" cy="234" r="49" stroke-width="2"/><path d="M144 229v-12a16 16 0 0 1 32 0v12"/><rect x="136" y="228" width="48" height="34" rx="5" fill="#f6d394"/></g>
+ <path d="M160 245v8" stroke="#181928" stroke-width="5"/><circle cx="160" cy="241" r="6" fill="#181928"/>
+ </svg></span>`;
  const x=(i%2?98.6:1.4),y=0.35+Math.floor(i/2)*24.75;
  return '<span class="w-art" role="img" aria-label="'+dragons[i][0]+'" style="background-position:'+x+'% '+y+'%"></span>'
 }
 function dragonDetails(i){
- const [name,kind,rarity,power]=dragons[i],found=state.dragons.includes(name),active=state.active===name;
- return '<div class="w-profile-grid"><div class="w-portrait">'+dragonArt(i)+'<canvas class="aura" width="600" height="600"></canvas></div><div class="w-bio"><div class="kicker">'+rarity+' • '+(active?'With you':found?'Friend':'Not found yet')+'</div><h3 class="w-title">'+name+'</h3><p class="w-class">'+kind+' Dragon</p><div class="w-ability"><b>Dragon power</b><p>'+power+'</p></div><p>'+(active?'This dragon is by your side.':found?'You can choose this friend for your team.':dragonHints[i])+'</p><div class="w-start">'+(found&&!active?button('Choose '+name,'equip:'+name,true):'')+button('Back','back')+'</div></div></div>'
+ const [name,kind,rarity,power]=dragons[i],known=discovered.has(name),found=state.dragons.includes(name),active=state.active===name;
+ return '<div class="w-profile-grid"><div class="w-portrait">'+dragonArt(i)+'<canvas class="aura" width="600" height="600"></canvas></div><div class="w-bio"><div class="kicker">'+rarity+' • '+(active?'With you':found?'Friend':known?'Unlocked':'Locked')+'</div><h3 class="w-title">'+name+'</h3><p class="w-class">'+kind+' Dragon</p><div class="w-ability"><b>'+(known?'Dragon power':'How to unlock')+'</b><p>'+(known?power:dragonHints[i])+'</p></div><p>'+(active?'This dragon is by your side.':found?'You can choose this friend for your team.':known?'To team up again, '+dragonHints[i][0].toLowerCase()+dragonHints[i].slice(1):'Unlock this dragon to see its picture and power.')+'</p><div class="w-start">'+(found&&!active?button('Choose '+name,'equip:'+name,true):'')+button('Back','back')+'</div></div></div>'
 }
 function dragonBook(){
- return '<section class="w-select dragon-book"><h2>Dragon Book <small>• '+state.dragons.length+' of 10 found</small></h2><div class="w-profile" id="dragon-details" aria-live="polite">'+dragonDetails(dragonIndex)+'</div><div class="turn"><button class="btn" aria-label="Previous dragon" onclick="turn(-1)">←</button><span id="count">'+(dragonIndex+1)+' / 10</span><button class="btn" aria-label="Next dragon" onclick="turn(1)">→</button></div></section>'
+ return '<section class="w-select dragon-book"><h2>Dragon Book <small>• '+discovered.size+' of 10 unlocked</small></h2><div class="w-profile" id="dragon-details" aria-live="polite">'+dragonDetails(dragonIndex)+'</div><div class="turn"><button class="btn" aria-label="Previous dragon" onclick="turn(-1)">←</button><span id="count">'+(dragonIndex+1)+' / 10</span><button class="btn" aria-label="Next dragon" onclick="turn(1)">→</button></div></section>'
 }
 
 let rotation=0;
@@ -544,7 +565,7 @@ function wheel(i,d=0){
   if(j===i)card.classList.add('chosen');
   else{
    card.className='w-portrait side';card.innerHTML=bookMode?dragonArt(j):warriorPortrait(j,'large');
-   card.setAttribute('aria-label',w[0]);card.tabIndex=-1;
+   card.setAttribute('aria-label',w[0]+(bookMode&&!discovered.has(w[0])?' • Locked':''));card.tabIndex=-1;
    card.onclick=()=>turn((j-i+n)%n<=n/2?1:-1);
    if(d&&j===(i-d+n)%n)card.style.filter='none';
   }
