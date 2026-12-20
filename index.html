@@ -40,7 +40,7 @@
 @media(max-width:730px){.w-layout{grid-template-columns:1fr}.w-roster-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(78px,1fr);overflow-x:auto;overscroll-behavior-inline:contain;padding:3px 3px 7px;margin:0 -3px;scroll-padding:5px}.w-tile{min-width:78px}.w-portrait .w-art{aspect-ratio:.95}.w-heading{align-items:start}.w-heading .btn{padding:7px 10px;flex-shrink:0}}
 @media(max-width:420px){.w-heading p{font-size:.9rem}.w-start{grid-column:1/-1}.w-portrait .w-art{min-height:130px}.w-tile-name{padding:5px}}
 @media(prefers-reduced-motion:reduce){.w-tile{transition:none}}
-.outcome-art{margin:0 auto 16px;width:min(100%,660px);border:1px solid #af8b55;border-radius:10px;overflow:hidden;background:#191926}.outcome-art svg{display:block;width:100%;height:auto;animation:outcome-reveal .32s ease-out both}.choice-cutscene{position:relative}.cutscene-media video{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}.cutscene-media video.ready{opacity:1}.cutscene-media video.cinematic-full-frame{object-fit:contain;background:#101018}.cutscene-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 0;max-width:660px;margin:0 auto;color:#e5c78f}.cutscene-media{position:relative}.cutscene-controls a{color:inherit}.cutscene-controls .btn{padding:5px 12px}.outcome-caption{margin:12px 0 16px}@keyframes outcome-reveal{from{opacity:.35;transform:scale(1.015)}to{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){.outcome-art svg{animation:none}}
+.outcome-art{margin:0 auto 16px;width:min(100%,660px);border:1px solid #af8b55;border-radius:10px;overflow:hidden;background:#191926}.outcome-art svg{display:block;width:100%;height:auto;animation:outcome-reveal .32s ease-out both}.choice-cutscene{position:relative}.cutscene-media video{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}.cutscene-media video.ready{opacity:1}.cutscene-media video.cinematic-full-frame{object-fit:contain;background:#101018}.cutscene-media video::cue{color:#fff;background-color:rgba(10,9,16,.9);font-family:system-ui,sans-serif;font-weight:650}.cutscene-caption-fallback{display:none;position:absolute;left:6%;right:6%;bottom:3rem;padding:.35rem .55rem;margin:0;background:rgba(10,9,16,.9);color:#fff;border-radius:4px;font:650 clamp(.85rem,2.8vw,1.1rem)/1.3 system-ui,sans-serif;text-align:center;pointer-events:none}.cutscene-media video.ready+.cutscene-caption-fallback{display:block}.outcome-caption{max-width:64ch;margin-inline:auto;font-size:clamp(1rem,2.7vw,1.16rem);line-height:1.55}.cutscene-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 0;max-width:660px;margin:0 auto;color:#e5c78f}.cutscene-media{position:relative}.cutscene-controls a{color:inherit}.cutscene-controls .btn{padding:5px 12px}.outcome-caption{margin:12px 0 16px}@keyframes outcome-reveal{from{opacity:.35;transform:scale(1.015)}to{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){.outcome-art svg{animation:none}}
 .bond-choice{border-color:#dbaf6d;background:linear-gradient(145deg,#392939,#18272c)}.bond-choice small{color:#f3cf8d}
 </style></head><body><main><header><strong>THE EMBER QUEST • EMBERFALL</strong><div class="topnav"><button class="btn" id="music" aria-pressed="false">♫ Enable music</button><button class="btn" id="effects" aria-pressed="true">Effects: on</button><label>Volume <input id="vol" type="range" min="0" max="100" value="35"></label><small id="scoreMood" aria-hidden="true" style="align-self:center;color:#e5c78f"></small><button class="btn" id="home">Main menu</button></div></header><div id="app"></div><footer class="muted" style="margin-top:24px;text-align:center;font-size:13px">An original fantasy adventure • Chapter I • Progress saved on this device</footer></main>
 <script src="artwork.js"></script><script>
@@ -148,7 +148,7 @@ const changes=[];for(const k of ['hp','mana','strength','courage','bond','corrup
 if(state.hp===0){state.hp=15;changes.push('Allies revive you: health +15')}
 state.xp+=d.xp||0;changes.push('XP +'+(d.xp||0));for(const name of [d.dragon,d.extra])if(name&&!state.dragons.includes(name)){state.dragons.push(name);changes.push('Dragon bonded: '+name);if(!state.active)state.active=name}
 if(d.item&&!state.items.includes(d.item)){state.items.push(d.item);changes.push('Relic: '+d.item)}
-state.log.push({title:scene.title,choice:label,result});state.pending={label,result,next,changes,art:scene.art,choiceIndex:i,artVariant:raw.outcomeArt||null};save();render();window.scrollTo(0,0);playCue(cueKey())}
+state.log.push({title:scene.title,choice:label,result});state.pending={label,result,next,changes,art:scene.art,choiceIndex:i,artVariant:raw.outcomeArt||null};stopCue();save();render();window.scrollTo(0,0)}
 function advance(){if(!state.pending)return;state.node=state.pending.next;state.pending=null;if(state.node==='end'){state.ending=state.items.includes('Shadow Crown')||state.corruption>=75?'crown':state.corruption>=40?'cost':state.items.includes('Free Emberbond')&&state.bond>=70?'legend':state.courage>=65?'guardian':'apprentice';if(state.ending==='legend'){if(!state.dragons.includes('Solaryn'))state.dragons.push('Solaryn');if(!unlocks.includes('Aurielle'))unlocks.push('Aurielle')}if(state.ending==='crown'||state.ending==='cost')if(!unlocks.includes('Raven'))unlocks.push('Raven')}save();nav('quest');playCue(cueKey())}
 const endings={legend:['The Keeper of the Free Flame','The dragons reclaim their freedom. Solaryn descends in golden light. Aurielle is unlocked for future adventures.','castle'],guardian:['Guardian of Ashborne','Your courage saves the keep. The kingdom celebrates its defenders.','castle'],apprentice:['A Flame Yet to Grow','Ashborne survives. Aldren offers you a new path of training.','dungeon'],cost:['Victory at a Cost','The kingdom survives, but the shadow lingers. Raven is unlocked.','battle'],crown:['The Shadow Crown','You command forbidden magic. The dragons fall silent. Raven is unlocked.','relic']};
 
@@ -169,9 +169,9 @@ function resultCutscene(p,frame,atlas,imageFile,clipId){
   const [x,y,w,h]=frame;
   const illustration='<svg role="img" aria-label="'+esc(p.result)+'" width="'+w+'" height="'+h+'" viewBox="'+[x,y,w,h].join(' ')+'" overflow="hidden"><image href="'+imageFile+'" width="'+atlas.width+'" height="'+atlas.height+'" /></svg>';
   const autoplay=window.matchMedia('(prefers-reduced-motion: reduce)').matches?'':' autoplay';
-  const cinematic=new Set(['alarm-a','yard-a','flame-seal','relic-a','war-a','flame-chains','final-a']).has(clipId);
+  const cinematic=voicedCutscenes.has(clipId);
   const clipPath='cutscenes/'+encodeURIComponent(clipId)+'.mp4'+(cinematic?'?v=ignarath-cinematic-1':'');
-  return '<div class="cutscene-controls"><small id="clip-status" aria-live="polite">Cutscene'+(cinematic?'':' • 5 seconds')+'</small>'+button('Play cutscene','play-clip')+'</div><figure class="outcome-art choice-cutscene"><div class="cutscene-media">'+illustration+'<video'+(cinematic?' class="cinematic-full-frame"':'')+' controls muted playsinline preload="auto"'+autoplay+' aria-label="Play this choice’s animated cutscene" src="'+clipPath+'"></video></div></figure>';
+  return '<div class="cutscene-controls"><small id="clip-status" aria-live="polite">Cutscene'+(cinematic?'':' • 5 seconds')+'</small>'+button('Play cutscene','play-clip')+'</div><figure class="outcome-art choice-cutscene"><div class="cutscene-media">'+illustration+'<video'+(cinematic?' class="cinematic-full-frame" data-soundtrack':'')+' controls muted playsinline preload="auto"'+autoplay+' aria-label="Play this choice’s animated cutscene" src="'+clipPath+'"></video></div></figure>';
 }
 function outcomeArt(node,p){
   if(p.artVariant&&companionArt.frames[p.artVariant])return resultCutscene(p,companionArt.frames[p.artVariant],companionArt,'dragon-bond-outcomes.jpg',p.artVariant);
@@ -179,22 +179,96 @@ function outcomeArt(node,p){
   const atlas=outcomeFrames[node],frame=atlas?.frames[i];if(!frame)return '';
   return resultCutscene(p,frame,atlas,'outcome-'+node+'.jpg',node+'-'+String.fromCharCode(97+i));
 }
+const voicedCutscenes=new Set(['alarm-a','yard-a','flame-seal','relic-a','war-a','flame-chains','final-a']);
+let currentCutscene=null;
+function disposeCutscene(){
+ const c=currentCutscene;if(!c)return;
+ currentCutscene=null;
+ c.clip.pause();
+ if(c.source)c.source.disconnect();
+ stopCue();
+}
+function syncCutsceneSound(){
+ const c=currentCutscene;if(!c)return;
+ c.clip.muted=!c.hasTrack||fxMuted||document.hidden||c.blocked;
+ if(!c.source)c.clip.volume=Math.min(1,Math.max(0,Number($('vol').value)/100));
+}
 function setupCutscene(app){
  const clip=app.querySelector('.choice-cutscene video');if(!clip)return;
  const play=app.querySelector('[data-action="play-clip"]'),status=$('clip-status');
- const failed=()=>{play.disabled=true;status.textContent='Video couldn’t load. Showing the illustration instead.';clip.remove();};
- const ready=()=>clip.classList.add('ready');
- let replay=false;
+ const c=currentCutscene={clip,hasTrack:clip.hasAttribute('data-soundtrack'),source:null,blocked:false,cued:false};
+ const active=()=>currentCutscene===c;
+ const caption=app.querySelector('.outcome-caption')?.textContent.trim();
+ const ready=()=>{if(active())clip.classList.add('ready');};
+ if(caption){
+  let fallback=null;
+  const addSubtitles=()=>{
+   if(!active())return;
+   try{
+    if(!window.VTTCue)throw Error('No text-track support');
+    const track=clip.addTextTrack('subtitles','Choice outcome','en');
+    const line=new window.VTTCue(0,Number.isFinite(clip.duration)?clip.duration+.10:30,caption);
+    line.size=88;
+    track.addCue(line);track.mode='showing';
+   }catch(e){
+    fallback=document.createElement('div');
+    fallback.className='cutscene-caption-fallback';
+    fallback.setAttribute('aria-hidden','true');
+    fallback.textContent=caption;
+    clip.parentNode.append(fallback);
+   }
+  };
+  if(clip.readyState>=1)addSubtitles();
+  else clip.addEventListener('loadedmetadata',addSubtitles,{once:true});
+  clip.addEventListener('error',()=>fallback?.remove(),{once:true});
+ }
+
+ const cue=()=>{if(active()&&!c.cued&&!fxMuted&&!document.hidden&&(!c.hasTrack||c.blocked)){c.cued=true;playCue(cueKey());}};
+ const failed=()=>{if(!active())return;disposeCutscene();play.disabled=true;status.textContent='Video couldn’t load. Showing the illustration instead.';clip.remove();playCue(cueKey());};
+ function prepareSound(){
+  if(fxMuted||document.hidden)return;
+  try{
+   if(!ctx)initMusic();
+   if(ctx.state!=='running')ctx.resume().catch(()=>{});
+   if(c.hasTrack&&!c.source){
+    const source=ctx.createMediaElementSource(clip);
+    source.connect(bus);c.source=source;clip.volume=1;
+   }
+  }catch(e){}
+ }
+ function start(){
+  if(!active())return;
+  c.blocked=false;prepareSound();syncCutsceneSound();
+  const expectedSound=!clip.muted;
+  clip.play().catch(err=>{
+   if(!active()||err.name==='AbortError')return;
+   if(expectedSound&&err.name==='NotAllowedError'){
+    c.blocked=true;syncCutsceneSound();
+    play.textContent='Play with sound';
+    status.textContent='Tap Play with sound to hear the original cutscene audio.';
+    clip.play().catch(()=>{if(active())status.textContent='Press Play to start the cutscene.';});
+   }else status.textContent='Press Play to start the cutscene.';
+  });
+ }
  clip.addEventListener('loadeddata',ready,{once:true});
- clip.addEventListener('playing',()=>{ready();play.textContent='Replay cutscene';if(replay){replay=false;playCue(cueKey());}});
- clip.addEventListener('ended',()=>{replay=true;});
+ clip.addEventListener('playing',()=>{
+  if(!active())return;
+  ready();
+  play.textContent=c.blocked?'Play with sound':'Replay cutscene';
+  if(!c.blocked)status.textContent='Cutscene';
+  cue();
+ });
+ clip.addEventListener('play',()=>{if(active()&&!c.blocked){prepareSound();syncCutsceneSound();}});
+ clip.addEventListener('pause',()=>{if(active())stopCue();});
+ clip.addEventListener('ended',()=>{if(active()){c.cued=false;stopCue();}});
  clip.addEventListener('error',failed,{once:true});
  if(clip.readyState>=2)ready();
  if(clip.error){failed();return;}
- clip.defaultMuted=clip.muted=true;if(clip.autoplay)clip.play().catch(()=>{});
- play.onclick=()=>{clip.closest('.choice-cutscene').scrollIntoView({block:'nearest'});replay=true;try{clip.currentTime=0;}catch(e){}clip.play().then(()=>{if(replay){replay=false;playCue(cueKey());}}).catch(()=>{status.textContent='Press Play on the video to start it.';});};
+ syncCutsceneSound();
+ play.onclick=()=>{clip.closest('.choice-cutscene').scrollIntoView({block:'nearest'});stopCue();c.cued=false;try{clip.currentTime=0;}catch(e){}start();};
+ if(clip.autoplay)start();
 }
-function render(){const app=$('app');if(screen==='home'){app.innerHTML='<section class="hero" style="--image:url('+IMG.castle+')"><div class="kicker">Chapter I • An original fantasy RPG</div><h1>The Ember Quest</h1><h2>The Siege of Ashborne</h2><p>Forge an Emberbond. Gather legendary allies. Decide the fate of Emberfall.</p><div class="actions">'+button('Begin a new adventure','new',true)+(state.warrior!==null?button('Continue saved quest','resume'):'')+button('Dragon codex','collection')+'</div></section><section class="panel"><h3>The Kingdom of Emberfall</h3><p>For centuries, warriors and dragons have protected the realm through the Emberbond. Now Malachar the Shadowbinder threatens to turn that sacred connection into a chain. Will you defend freedom or claim its power?</p></section>';return}
+function render(){disposeCutscene();const app=$('app');if(screen==='home'){app.innerHTML='<section class="hero" style="--image:url('+IMG.castle+')"><div class="kicker">Chapter I • An original fantasy RPG</div><h1>The Ember Quest</h1><h2>The Siege of Ashborne</h2><p>Forge an Emberbond. Gather legendary allies. Decide the fate of Emberfall.</p><div class="actions">'+button('Begin a new adventure','new',true)+(state.warrior!==null?button('Continue saved quest','resume'):'')+button('Dragon codex','collection')+'</div></section><section class="panel"><h3>The Kingdom of Emberfall</h3><p>For centuries, warriors and dragons have protected the realm through the Emberbond. Now Malachar the Shadowbinder threatens to turn that sacred connection into a chain. Will you defend freedom or claim its power?</p></section>';return}
 if(screen==='select'){app.innerHTML=warriorSelect();return}
 if(screen==='collection'){app.innerHTML='<div class="actions">'+button('Back','back')+'</div><h2>Dragon codex</h2><p class="muted">'+state.dragons.length+' / 10 bonded in this adventure. Some species await later quests.</p><div class="grid">'+dragons.map(d=>{const owned=state.dragons.includes(d[0]);return '<article class="dragon '+(owned?'bonded':'locked')+'"><div class="rarity">'+d[2]+' • '+d[4]+'</div><h3>'+d[0]+'</h3><p>'+d[1]+' Dragon — '+d[3]+'</p>'+(owned?button(state.active===d[0]?'Active companion':'Equip companion','equip:'+d[0]):'<small>Undiscovered</small>')+'</article>'}).join('')+'</div>';return}
 if(screen==='journal'){app.innerHTML='<div class="actions">'+button('Back to quest','resume')+'</div><div class="panel"><h2>Quest journal</h2><div class="journal">'+(state.log.length?state.log.map((l,i)=>'<p><b>'+String(i+1)+'. '+esc(l.title)+'</b><br>'+esc(l.choice)+'<br><small>'+esc(l.result)+'</small></p>').join(''):'No decisions made yet.')+'</div></div>';return}
@@ -202,7 +276,7 @@ if(state.warrior===null){nav('select');return}
 if(state.pending){const p=state.pending;app.innerHTML='<section class="panel ending"><div class="kicker">Your decision changes the story</div><h2>'+esc(p.label)+'</h2>'+'<div class="notice outcome-caption">'+esc(p.result)+'</div>'+outcomeArt(state.node,p)+p.changes.map(x=>'<span class="pill">'+esc(x)+'</span>').join('')+'<div class="actions" style="margin-top:16px">'+button('Continue the adventure','advance',true)+'</div></section>'+profile();setupCutscene(app);return}
 if(state.node==='end'){const e=endings[state.ending]||endings.apprentice;app.innerHTML='<section class="panel ending"><div class="kicker">Quest complete</div><h2>'+e[0]+'</h2>'+img(e[2])+'<p class="notice">'+e[1]+'</p><div class="actions">'+button('Begin another adventure','new',true)+button('Review decisions','journal')+'</div></section>'+profile();return}
 const a=scenes[state.node];app.innerHTML='<section class="panel"><div class="kicker">'+a.act+' • Decision '+(state.log.length+1)+' / 7</div><h2>'+a.title+'</h2>'+img(a.art)+'<p style="margin:16px 0">'+a.text+'</p><div class="grid">'+choicesFor(state.node).map((c,i)=>'<button class="choice'+(c[3]?.outcomeArt?' bond-choice':'')+'" style="--i:'+i+'" data-action="choose:'+i+'"><span class="kicker">Choice '+String.fromCharCode(65+i)+'</span><b>'+esc(c[0])+'</b><small>'+esc(routeChoiceHint(c))+'</small></button>').join('')+'</div></section>'+profile()}
-$('app').addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const [a,v]=b.dataset.action.split(':');if(a==='new'){previewWarrior=state.warrior??0;nav('select');$('w-select-title').focus()}else if(a==='select-back')nav('home');else if(a==='preview-warrior')showWarrior(Number(v));else if(a==='resume'){nav('quest');playCue(cueKey());}else if(a==='collection')nav('collection');else if(a==='journal')nav('journal');else if(a==='back')nav(state.warrior===null?'home':'quest');else if(a==='warrior'){const i=Number(v);if(screen!=='select'||!warriors[i]||warriorLocked(i))return;if(state.warrior!==null&&state.node!=='end'&&!confirm('Start a new adventure and replace this saved quest?'))return;selectWarrior(i)}else if(a==='choose')apply(Number(v));else if(a==='advance')advance();else if(a==='equip'&&state.dragons.includes(v)){state.active=v;save();render()}});
+$('app').addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const [a,v]=b.dataset.action.split(':');if(a==='new'){previewWarrior=state.warrior??0;nav('select');$('w-select-title').focus()}else if(a==='select-back')nav('home');else if(a==='preview-warrior')showWarrior(Number(v));else if(a==='resume'){nav('quest');if(!state.pending)playCue(cueKey());}else if(a==='collection')nav('collection');else if(a==='journal')nav('journal');else if(a==='back')nav(state.warrior===null?'home':'quest');else if(a==='warrior'){const i=Number(v);if(screen!=='select'||!warriors[i]||warriorLocked(i))return;if(state.warrior!==null&&state.node!=='end'&&!confirm('Start a new adventure and replace this saved quest?'))return;selectWarrior(i)}else if(a==='choose')apply(Number(v));else if(a==='advance')advance();else if(a==='equip'&&state.dragons.includes(v)){state.active=v;save();render()}});
 $('home').onclick=()=>nav('home');
 
 /* Original Emberfall score. No network calls, voice, or audio downloads. */
@@ -218,7 +292,7 @@ const sources=new Set(),pitch=n=>440*2**((n-69)/12);
 function mood(){if(screen!=='quest')return 'calm';if(state.node==='end')return ['crown','cost'].includes(state.ending)?'dusk':'dawn';if(['siege','final','war'].includes(state.node)||state.corruption>=40)return 'siege';if(['ruins','relic'].includes(state.node)||state.corruption>=20)return 'dusk';return 'calm'}
 function menuMusic(label,press){$('music').textContent=label;$('music').setAttribute('aria-pressed',String(press))}
 function scoreLabel(x){$('scoreMood').textContent=x}
-function setMaster(){if(!bus)return;bus.gain.setTargetAtTime((Number($('vol').value)/100)**1.15*.89,ctx.currentTime,.055)}
+function setMaster(){syncCutsceneSound();if(!bus)return;bus.gain.setTargetAtTime((Number($('vol').value)/100)**1.15*.89,ctx.currentTime,.055)}
 function initMusic(){
  ctx=new(window.AudioContext||window.webkitAudioContext)();bus=ctx.createGain();dry=ctx.createGain();const room=ctx.createConvolver();wet=ctx.createGain();wet.gain.value=.23;dry.connect(bus);wet.connect(room);room.connect(bus);
  const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-14;limiter.ratio.value=3;limiter.attack.value=.008;limiter.release.value=.24;bus.connect(limiter);limiter.connect(ctx.destination);setMaster();
@@ -306,7 +380,7 @@ function stopCue(){
  fxNodes=new Set();fxGroup=null;
 }
 function updateFx(){const b=$('effects');b.textContent=fxMuted?'Effects: off':'Effects: on';b.setAttribute('aria-pressed',String(!fxMuted))}
-$('effects').onclick=()=>{fxMuted=!fxMuted;try{localStorage.setItem('ashborne-effects-muted',fxMuted?'yes':'no')}catch(e){}updateFx();if(fxMuted)stopCue();else playCue(cueKey());};
+$('effects').onclick=()=>{fxMuted=!fxMuted;try{localStorage.setItem('ashborne-effects-muted',fxMuted?'yes':'no')}catch(e){}updateFx();syncCutsceneSound();if(fxMuted)stopCue();else if(!currentCutscene||(!currentCutscene.clip.paused&&(!currentCutscene.hasTrack||currentCutscene.blocked)))playCue(cueKey());};
 function fxStart(source,t,d){
  const group=fxGroup,nodeSet=fxNodes;
  nodeSet.add(source);source.onended=()=>{nodeSet.delete(source);if(nodeSet.size===0&&group){group.roomIn.disconnect();group.disconnect();if(fxGroup===group)fxGroup=null;}};
@@ -389,9 +463,9 @@ async function playCue(key){
 }
 
 document.addEventListener('visibilitychange',()=>{
- if(!ctx)return;
+ syncCutsceneSound();if(!ctx)return;
  if(document.hidden){clearScore();stopCue();ctx.suspend().catch(()=>{});}
- else if(on)ctx.resume().then(()=>{if(on&&!document.hidden){clearScore();tick();timer=setInterval(tick,45)}}).catch(()=>{});
+ else if(on||(currentCutscene&&!currentCutscene.clip.paused&&!fxMuted))ctx.resume().then(()=>{if(on&&!document.hidden){clearScore();tick();timer=setInterval(tick,45)}}).catch(()=>{});
 });
 updateFx();
 if(mutedByChoice)menuMusic('♫ Music: off',false);
