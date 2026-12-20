@@ -202,6 +202,57 @@ h1,h2,h3.w-title{line-height:1.1}
 @media(max-width:805px){#hud .stat{font-size:14px;padding:4px}#hud .stats{gap:3px}}
 @media(max-width:675px){#hud .stats{grid-template-columns:repeat(3,1fr)}}
 @media(max-height:670px){#hud .stat{padding-block:2px}.story .choice{padding-block:4px}}
+#app .panel:has(.media-slot){
+ display:grid;grid-template-columns:minmax(0,1.9fr) minmax(254px,1fr);grid-template-rows:52px var(--copy) minmax(0,1fr);--copy:76px;
+ padding:1dvh 1.2vw;gap:.8dvh 1.2vw;align-items:center;animation:none
+}
+#app .panel:has(.media-slot)>h2{grid-area:1/1/2/3;margin-right:155px!important;text-align:left;font-size:clamp(21px,3.35dvh,36px)}
+#app .panel:has(.media-slot)>.kicker{display:none}
+#app .panel:has(.media-slot)>:is(p,.outcome-caption){grid-area:2/1/3/3;font-size:clamp(18px,2.4dvh,24px);line-height:1.26;text-align:left;padding:0 8px;max-width:none}
+.result .outcome-caption{background:none}
+#app .panel:has(.media-slot)>:is(.grid,.actions,.result-bar){grid-area:3/2;display:flex;flex-direction:column;gap:1dvh;justify-content:center;align-items:stretch}
+.result-bar .cutscene-controls{display:grid;gap:4px;justify-content:stretch}
+.result-bar .pill{font-size:16px}
+#app .story .choice{padding:1dvh 1vw;gap:2px}
+#app .media-slot:not(.big){grid-area:3/1;align-self:stretch;border:1px solid #a88854;border-radius:10px;background:radial-gradient(#242233,#090c16);overflow:hidden}
+.media-slot .scene,.media-slot .outcome-art{border:0;border-radius:0;box-shadow:none;width:100%;height:100%;aspect-ratio:auto;background:transparent}
+.media-slot .cutscene-media video{background:transparent}
+.media-slot video.ready+svg,.cutscene-media:has(video.ready)>svg{visibility:hidden}
+#app .zoom-media{position:static;grid-area:1/2;justify-self:end;min-width:148px;min-height:52px;font:bold 18px Arial;color:#211604;background:linear-gradient(#ffe7a7,#dba656);border:2px solid #ffeabc;border-radius:10px;touch-action:manipulation}
+#app .zoom-media[aria-expanded=true]{position:fixed;z-index:105;top:max(5px,env(safe-area-inset-top));right:12px}
+.media-slot.big{padding-top:calc(60px + env(safe-area-inset-top));background:#060911}
+.media-slot .scene{cursor:zoom-in}
+.media-slot.big .scene{cursor:zoom-out}
+@media(min-width:1450px){#app .panel:has(.media-slot){--copy:96px}}
+@media(max-width:1130px){#app .panel:has(.media-slot){--copy:94px}}
+@media(max-width:870px){#app .panel:has(.media-slot){--copy:116px}}
+@media(max-height:690px) and (orientation:landscape){
+ #app .story .choice{padding:5px 8px;font-size:16px}
+ #app .story .choice .kicker{display:none}
+ #app .panel:has(.media-slot)>:is(p,.outcome-caption){font-size:17px}
+ .result-bar .pill{font-size:14px}
+}
+@media(orientation:portrait),(max-width:740px){
+ #app .panel:has(.media-slot){grid-template-columns:1fr 150px;grid-template-rows:60px 130px minmax(0,1fr) 205px}
+ #app .media-slot:not(.big){grid-area:3/1/4/3}
+ #app .panel:has(.media-slot)>:is(.grid,.actions,.result-bar){grid-area:4/1/5/3;display:grid;grid-template-columns:1fr 1fr}
+ #app .panel:has(.media-slot)>.result-bar{display:flex;align-items:center}
+ #app .story .choice{padding:6px 8px;font-size:17px}
+ .story .choice .kicker{display:none}
+ #app .panel:has(.media-slot)>:is(p,.outcome-caption){font-size:18px}
+}
+@media(max-width:685px){#app .panel:has(.media-slot)>:is(p,.outcome-caption){font-size:16px}#app .story .choice{font-size:16px}}
+
+.dragon-book .stage{--radius:min(96cqw,147.2cqh)}
+.dragon-book .w-art{background-image:url(dragon-portraits.svg);background-size:206% 515%;background-repeat:no-repeat}
+.dragon-book .w-bio{display:grid;gap:1.2dvh}
+.dragon-book .w-ability{display:block;padding:12px}
+.dragon-book .w-ability b{color:var(--a)}
+.dragon-book .w-class{margin:0}
+.dragon-book .turn{gap:12px}
+.dragon-book .turn button{min-height:48px}
+.dragon-book .w-start button{min-height:48px}
+@media(max-height:680px){.dragon-book .w-bio{gap:4px}.dragon-book .w-ability{padding:6px}}
 </style><!--Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra'
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -391,22 +442,23 @@ let screen='home';const esc=x=>String(x).replace(/[&<>"']/g,ch=>({'&':'&amp;','<
 const cap=n=>Math.max(0,Math.min(100,n));
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));localStorage.setItem(UNLOCK,JSON.stringify(unlocks))}catch(e){}}
 function nav(v){
+ if(v==='collection')dragonIndex=Math.max(0,dragons.findIndex(d=>d[0]===state.active));
  const changesSelection=(screen==='select')!==(v==='select');
  stopCue();screen=v;render();window.scrollTo(0,0);
  if(changesSelection&&on){clearScore();tick();timer=setInterval(tick,45);}
  if(v==='select')enableMusic();
 }
-function zoomButton(){return '<button type="button" class="zoom-media" aria-expanded="false">Enlarge</button>'}
+function zoomButton(){return '<button type="button" class="zoom-media" aria-expanded="false">⛶ Maximize</button>'}
 function zoomMedia(btn){
- const slot=btn.closest('.media-slot'),big=slot.classList.toggle('big');
- btn.textContent=big?'Close':'Enlarge';btn.setAttribute('aria-expanded',String(big));
+ const slot=btn.parentElement.querySelector('.media-slot'),big=slot.classList.toggle('big');
+ btn.textContent=big?'✕ Back to game':'⛶ Maximize';btn.setAttribute('aria-expanded',String(big));
  document.querySelector('header').inert=big;
- for(const child of slot.parentElement.children)if(child!==slot)child.inert=big;
+ for(const child of slot.parentElement.children)if(child!==slot&&child!==btn)child.inert=big;
  btn.focus({preventScroll:true})
 }
-document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelector('.big .zoom-media')?.click()});
-$('app').addEventListener('click',e=>{if(e.target.matches('.zoom-media'))zoomMedia(e.target)});
-function img(key){return '<div class="media-slot"><div class="scene">'+zoomButton()+' <img src="'+IMG[key]+'" alt="Cinematic fantasy setting"></div></div>'}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelector('.zoom-media[aria-expanded=true]')?.click()});
+$('app').addEventListener('click',e=>{if(e.target.matches('.zoom-media'))zoomMedia(e.target);else if(e.target.closest('.scene'))zoomMedia(e.target.closest('.panel').querySelector('.zoom-media'))});
+function img(key){return ''+zoomButton()+'<div class="media-slot" ><div class="scene"> <img src="'+IMG[key]+'" alt="Cinematic fantasy setting"></div></div>'}
 function button(text,action,primary=false){return '<button class="btn '+(primary?'primary':'')+'" data-action="'+action+'">'+text+'</button>'}
 function stats(compact=false){let h='<div class="stats">';for(const [label,k] of [['Health','hp'],['Magic','mana'],['Strength','strength'],['Bravery','courage'],['Trust','bond'],['Dark spell','corruption']])h+='<div class="stat">'+label+' <b>'+state[k]+'</b>'+(compact?'':'/100')+'<div class="track"><div class="fill" style="width:'+state[k]+'%;'+(k==='corruption'?'background:#9255b1':'')+'"></div></div></div>';return h+'</div>'}
 function giftName(k){return ({'Flame Sigil':'Fire mark','Stone Passage Map':'Path map','Shelter Oath':'Safe home','Shadow Trace':'Dark clue','Guardian Token':'Guard pin','Sanctuary Map':'Old map','Shadow Fragment':'Dark stone','Ember Relic':'Gold star','Cracked Relic':'Broken star','Royal Alliance':'Team','United Flame':'Team fire','Last Defense':'Shield','Free Emberbond':'Free flame','Sealed Gate':'Shut gate'})[k]||k}
@@ -432,7 +484,7 @@ const colors=['#ffbd6c','#ff9070','#90ceff','#a0ee9e','#ffc592','#93edff','#d5a8
 const marks=['✧','✹','♜','➶','⚔','❄','☾','☀'];
 function effects(i){
  const box=document.querySelector('.chosen'),c=box.querySelector('canvas'),g=c.getContext('2d');
- const tint=colors[i],quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const tint=(screen==='collection'?dragonColors:colors)[i],quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
  document.querySelector('.w-select').style.setProperty('--a',tint);
  let start;
  box.onpointerdown=e=>{if(!e.target.closest('button')){start=[e.clientX,e.clientY];box.setPointerCapture(e.pointerId)}};
@@ -462,35 +514,57 @@ function effects(i){
 
 function warriorSelect(){return '<section class="w-select"><h2 id="w-select-title" tabindex="-1">Pick Your Hero <small style="font-size:0.55em">• Swipe or tap the arrows</small></h2><div class="w-profile" id="warrior-details" aria-live="polite">'+warriorDetails(previewWarrior)+'</div><div class="turn"><button class="btn" aria-label="Previous warrior" onclick="turn(-1)">←</button><span id="count">'+(previewWarrior+1)+' / '+warriors.length+'</span><button class="btn" aria-label="Next warrior" onclick="turn(1)">→</button></div></section>'}
 
+
+const dragonColors=['#ff9960','#c4e989','#a5eaff','#75e3e7','#a6ed76','#b5c7ff','#cb98ff','#ff9366','#ffe6a0','#cea6ff'];
+const dragonHints=['Offer a hand in the dragon yard.','Speak softly in the dragon yard.','Look for this dragon in a later adventure.','Look for this dragon in a later adventure.','Share your power with the trapped dragon.','Break the chains above the tower.','Make a deal with the shadows.','Look for this dragon in a later adventure.','Earn The Free Flame ending.','Look for this dragon in a later adventure.'];
+let dragonIndex=0;
+function dragonArt(i){
+ const x=(i%2?98.6:1.4),y=0.35+Math.floor(i/2)*24.75;
+ return '<span class="w-art" role="img" aria-label="'+dragons[i][0]+'" style="background-position:'+x+'% '+y+'%"></span>'
+}
+function dragonDetails(i){
+ const [name,kind,rarity,power]=dragons[i],found=state.dragons.includes(name),active=state.active===name;
+ return '<div class="w-profile-grid"><div class="w-portrait">'+dragonArt(i)+'<canvas class="aura" width="600" height="600"></canvas></div><div class="w-bio"><div class="kicker">'+rarity+' • '+(active?'With you':found?'Friend':'Not found yet')+'</div><h3 class="w-title">'+name+'</h3><p class="w-class">'+kind+' Dragon</p><div class="w-ability"><b>Dragon power</b><p>'+power+'</p></div><p>'+(active?'This dragon is by your side.':found?'You can choose this friend for your team.':dragonHints[i])+'</p><div class="w-start">'+(found&&!active?button('Choose '+name,'equip:'+name,true):'')+button('Back','back')+'</div></div></div>'
+}
+function dragonBook(){
+ return '<section class="w-select dragon-book"><h2>Dragon Book <small>• '+state.dragons.length+' of 10 found</small></h2><div class="w-profile" id="dragon-details" aria-live="polite">'+dragonDetails(dragonIndex)+'</div><div class="turn"><button class="btn" aria-label="Previous dragon" onclick="turn(-1)">←</button><span id="count">'+(dragonIndex+1)+' / 10</span><button class="btn" aria-label="Next dragon" onclick="turn(1)">→</button></div></section>'
+}
+
 let rotation=0;
 function wheel(i,d=0){
+ const bookMode=screen==='collection',list=bookMode?dragons:warriors,n=list.length,angle=360/n;
  const face=document.querySelector('.w-profile-grid > .w-portrait');
  const stage=document.createElement('div');stage.className='stage';
  const ring=document.createElement('div');ring.className='wheel';stage.append(ring);
  face.replaceWith(stage);
  if(!d)rotation=i;
- ring.style.setProperty('--turn',(-45*(rotation-d))+'deg');
- warriors.forEach((w,j)=>{
+ ring.style.setProperty('--turn',(-angle*(rotation-d))+'deg');
+ list.forEach((w,j)=>{
   const card=j===i?face:document.createElement('button');
   if(j===i)card.classList.add('chosen');
   else{
-   card.className='w-portrait side';card.innerHTML=warriorPortrait(j,'large');
+   card.className='w-portrait side';card.innerHTML=bookMode?dragonArt(j):warriorPortrait(j,'large');
    card.setAttribute('aria-label',w[0]);card.tabIndex=-1;
-   card.onclick=()=>turn((j-i+8)%8<=4?1:-1);
-   if(d&&j===(i-d+8)%8)card.style.filter='none';
+   card.onclick=()=>turn((j-i+n)%n<=n/2?1:-1);
+   if(d&&j===(i-d+n)%n)card.style.filter='none';
   }
-  card.style.setProperty('--a',colors[j]);card.style.setProperty('--angle',j*45+'deg');ring.append(card)
+  card.style.setProperty('--a',(bookMode?dragonColors:colors)[j]);card.style.setProperty('--angle',j*angle+'deg');ring.append(card)
  });
  if(d){
  face.style.filter='brightness(.48)';ring.getBoundingClientRect();
- ring.style.setProperty('--turn',-rotation*45+'deg');
+ ring.style.setProperty('--turn',-rotation*angle+'deg');
  for(const card of ring.children)card.style.removeProperty('filter')
  }
- function settle(){ring.style.transition="none";ring.style.setProperty("--turn","0deg");Array.from(ring.children).forEach((card,j)=>card.style.setProperty("--angle",45*(j-i)+"deg"))}
+ function settle(){ring.style.transition="none";ring.style.setProperty("--turn","0deg");Array.from(ring.children).forEach((card,j)=>card.style.setProperty("--angle",angle*(j-i)+"deg"))}
  if(d&&!matchMedia("(prefers-reduced-motion: reduce)").matches){ring.ontransitionend=e=>{if(e.target===ring)settle()};setTimeout(settle,820)}else settle();
  effects(i)
 }
 function turn(d){
+ if(screen==='collection'){
+  dragonIndex=(dragonIndex+d+dragons.length)%dragons.length;
+  $('dragon-details').innerHTML=dragonDetails(dragonIndex);rotation+=d;wheel(dragonIndex,d);
+  $('count').textContent=(dragonIndex+1)+' / '+dragons.length;return
+ }
  if(screen!=='select')return;
  previewWarrior=(previewWarrior+d+warriors.length)%warriors.length;
  const el=$('warrior-details');
@@ -500,7 +574,7 @@ function turn(d){
  el.querySelector('.w-bio').animate([{transform:'scale(.84) rotateY('+d*24+'deg)',opacity:.4},{transform:'none',opacity:1}],{duration:320,easing:'ease-out'});
 }
 document.addEventListener('keydown',e=>{
- if(screen==='select'&&e.target.tagName!=='INPUT'&&!e.altKey&&!e.metaKey&&['ArrowLeft','ArrowRight'].includes(e.key)){
+ if((screen==='select'||screen==='collection')&&e.target.tagName!=='INPUT'&&!e.altKey&&!e.metaKey&&['ArrowLeft','ArrowRight'].includes(e.key)){
  e.preventDefault();turn(e.key==='ArrowLeft'?-1:1)
  }
 });
@@ -530,7 +604,7 @@ function resultCutscene(p,frame,atlas,imageFile,clipId){
   const cinematic=voicedCutscenes.has(clipId);
   const clipPath='cutscenes/'+encodeURIComponent(clipId)+'.mp4'+(cinematic?'?v=ignarath-cinematic-1':'');
   const ratio=clipId==='alarm-a'?910/512:companionArt.frames[clipId]?1.5:1;
-  return '<div class="media-slot" style="--ratio:'+ratio+';--still:'+w/h+'"><figure class="outcome-art choice-cutscene">'+zoomButton()+'<div class="cutscene-media">'+illustration+'<video'+(cinematic?' class="cinematic-full-frame" data-soundtrack':'')+' controls muted playsinline preload="auto"'+autoplay+' aria-label="Play this choice’s animated cutscene" src="'+clipPath+'"></video></div></figure></div>';
+  return ''+zoomButton()+'<div class="media-slot" style="--ratio:'+ratio+';--still:'+w/h+'"><figure class="outcome-art choice-cutscene"><div class="cutscene-media">'+illustration+'<video'+(cinematic?' class="cinematic-full-frame" data-soundtrack':'')+' controls muted playsinline preload="auto"'+autoplay+' aria-label="Play this choice’s animated cutscene" src="'+clipPath+'"></video></div></figure></div>';
 }
 function outcomeArt(node,p){
   if(p.artVariant&&companionArt.frames[p.artVariant])return resultCutscene(p,companionArt.frames[p.artVariant],companionArt,'dragon-bond-outcomes.jpg',p.artVariant);
@@ -610,7 +684,7 @@ function render(){
  $('details').textContent=hud.hidden?'My hero':warriors[state.warrior][0]+' • My hero';
  document.querySelector('header').inert=false;disposeCutscene();$('sheet').close();$('details').hidden=screen!=='quest';$('info').innerHTML=screen==='quest'?profile():'';const app=$('app');if(screen==='home'){app.innerHTML='<section class="hero" style="--image:url('+IMG.castle+')"><div class="kicker">A dragon tale • Grade 3</div><h1>The Ember Quest</h1><h2>The Siege of Ashborne</h2><p>Choose a hero and make seven decisions. Play alone or with a partner. Each choice can change your ending.</p><div class="actions">'+button('Start game','new',true)+(state.warrior!==null?button('Keep playing','resume'):'')+button('Dragon book','collection')+'</div></section><section class="panel"><h3>The Kingdom of Emberfall</h3><p>For years, dragons and people have guarded Ashborne together. Now the shadow king has surrounded the castle. Can you save the town and keep the dragons free?</p></section>';return}
 if(screen==='select'){app.innerHTML=warriorSelect();wheel(previewWarrior);return}
-if(screen==='collection'){app.innerHTML='<div class="actions">'+button('Back','back')+'</div><h2>Dragon book</h2><p class="muted">'+state.dragons.length+' / 10 dragons found. Some come in later games.</p><div class="grid">'+dragons.map(d=>{const owned=state.dragons.includes(d[0]);return '<article class="dragon '+(owned?'bonded':'locked')+'"><div class="rarity">'+d[2]+' • '+d[4]+'</div><h3>'+d[0]+'</h3><p>'+d[1]+' Dragon — '+d[3]+'</p>'+(owned?button(state.active===d[0]?'With you':'Pick me','equip:'+d[0]):'<small>Not found yet</small>')+'</article>'}).join('')+'</div>';book('.grid',4);return}
+if(screen==='collection'){app.innerHTML=dragonBook();wheel(dragonIndex);return}
 if(screen==='journal'){app.innerHTML='<div class="actions">'+button('Back to game','resume')+'</div><div class="panel"><h2>My choices</h2><div class="journal">'+(state.log.length?state.log.map((l,i)=>'<p><b>'+String(i+1)+'. '+esc(l.title)+'</b><br>'+esc(l.choice)+'<br><small>'+esc(l.result)+'</small></p>').join(''):'No choices yet.')+'</div></div>';book('.journal',2);return}
 if(state.warrior===null){nav('select');return}
 if(state.pending){const p=state.pending;app.innerHTML='<section class="panel ending result"><h2>'+esc(p.label)+'</h2>'+'<div class="notice outcome-caption">'+esc(p.result)+'</div>'+outcomeArt(state.node,p)+'<div class="result-bar"><div class="cutscene-controls"><small id="clip-status" aria-live="polite"></small>'+button('Play video','play-clip')+'</div><div>'+p.changes.map(x=>'<span class="pill">'+esc(x)+'</span>').join('')+'</div><div class="actions" style="margin-top:16px">'+button('Next page','advance',true)+'</div></div></section>';setupCutscene(app);return}
