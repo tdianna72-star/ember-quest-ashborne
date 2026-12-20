@@ -184,6 +184,24 @@ h1,h2,h3.w-title{line-height:1.1}
  .story .choice{font-size:16px}
  .story p{line-height:1.25}
 }
+
+#hud:not([hidden]) + strong{display:none}
+#hud{flex:1;min-width:0}
+#hud .stats{margin:0;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#hud .stat{padding:4px 7px;line-height:1.2;background:#1b1c2b;font-size:clamp(14px,1.1vw,18px);white-space:nowrap}
+#hud b{float:right;color:#ffda90}
+#hud .track{height:4px;margin-top:4px;background:#464051}
+#hud .stat:nth-child(1) .fill{background:#ef8877}
+#hud .stat:nth-child(2) .fill{background:#75c6ff}
+#hud .stat:nth-child(5) .fill{background:#68dcc3}
+@media(max-width:1440px){
+ header:has(#hud:not([hidden])){gap:5px;justify-content:center}
+ #hud{flex-basis:100%;order:2}
+ #hud .stat{font-size:16px}
+}
+@media(max-width:805px){#hud .stat{font-size:14px;padding:4px}#hud .stats{gap:3px}}
+@media(max-width:675px){#hud .stats{grid-template-columns:repeat(3,1fr)}}
+@media(max-height:670px){#hud .stat{padding-block:2px}.story .choice{padding-block:4px}}
 </style><!--Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra'
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -277,7 +295,7 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
---></head><body><main><header><strong>THE EMBER QUEST • EMBERFALL</strong><div class="topnav"><button class="btn" id="details" hidden onclick="$('sheet').showModal()">My hero</button><button class="btn" id="music" aria-pressed="false">♫ Enable music</button><label>Volume <input id="vol" type="range" min="0" max="100" value="35"></label><small id="scoreMood" aria-hidden="true" style="align-self:center;color:#e5c78f"></small><button class="btn" id="home">Main menu</button></div></header><div id="app"></div><footer class="muted" style="margin-top:24px;text-align:center;font-size:13px">An original fantasy adventure • Chapter I • Progress saved on this device</footer></main><dialog id="sheet"><button class="btn" onclick="this.parentNode.close()">Close</button><div id="info"></div></dialog>
+--></head><body><main><header><div id="hud" role="group" aria-label="Hero stats out of 100" hidden></div><strong>THE EMBER QUEST • EMBERFALL</strong><div class="topnav"><button class="btn" id="details" hidden onclick="$('sheet').showModal()">My hero</button><button class="btn" id="music" aria-pressed="false">♫ Enable music</button><label>Volume <input id="vol" type="range" min="0" max="100" value="35"></label><small id="scoreMood" aria-hidden="true" style="align-self:center;color:#e5c78f"></small><button class="btn" id="home">Main menu</button></div></header><div id="app"></div><footer class="muted" style="margin-top:24px;text-align:center;font-size:13px">An original fantasy adventure • Chapter I • Progress saved on this device</footer></main><dialog id="sheet"><button class="btn" onclick="this.parentNode.close()">Close</button><div id="info"></div></dialog>
 <script src="artwork.js"></script><script>
 const $=id=>document.getElementById(id);
 const IMG=Object.fromEntries(['castle','battle','dungeon','relic'].map(k=>[k,window.EMBER_IMAGES?.[k+'.jpg']||''+k+'.jpg']));
@@ -390,7 +408,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelect
 $('app').addEventListener('click',e=>{if(e.target.matches('.zoom-media'))zoomMedia(e.target)});
 function img(key){return '<div class="media-slot"><div class="scene">'+zoomButton()+' <img src="'+IMG[key]+'" alt="Cinematic fantasy setting"></div></div>'}
 function button(text,action,primary=false){return '<button class="btn '+(primary?'primary':'')+'" data-action="'+action+'">'+text+'</button>'}
-function stats(){let h='<div class="stats">';for(const [label,k] of [['Health','hp'],['Magic','mana'],['Strength','strength'],['Bravery','courage'],['Trust','bond'],['Dark spell','corruption']])h+='<div class="stat">'+label+' <b>'+state[k]+'</b>/100<div class="track"><div class="fill" style="width:'+state[k]+'%;'+(k==='corruption'?'background:#9255b1':'')+'"></div></div></div>';return h+'</div>'}
+function stats(compact=false){let h='<div class="stats">';for(const [label,k] of [['Health','hp'],['Magic','mana'],['Strength','strength'],['Bravery','courage'],['Trust','bond'],['Dark spell','corruption']])h+='<div class="stat">'+label+' <b>'+state[k]+'</b>'+(compact?'':'/100')+'<div class="track"><div class="fill" style="width:'+state[k]+'%;'+(k==='corruption'?'background:#9255b1':'')+'"></div></div></div>';return h+'</div>'}
 function giftName(k){return ({'Flame Sigil':'Fire mark','Stone Passage Map':'Path map','Shelter Oath':'Safe home','Shadow Trace':'Dark clue','Guardian Token':'Guard pin','Sanctuary Map':'Old map','Shadow Fragment':'Dark stone','Ember Relic':'Gold star','Cracked Relic':'Broken star','Royal Alliance':'Team','United Flame':'Team fire','Last Defense':'Shield','Free Emberbond':'Free flame','Sealed Gate':'Shut gate'})[k]||k}
 function profile(){return '<div class="panel"><div class="kicker">Hero • Level '+(1+Math.floor(state.xp/100))+' • '+state.xp+' points</div><h3>'+esc(warriors[state.warrior][0])+' — '+esc(warriors[state.warrior][1])+'</h3>'+stats()+'<div class="muted">Dragon: '+esc(state.active||'None yet')+' · Gifts: '+esc(state.items.map(giftName).join(', ')||'None')+'</div><div class="actions" style="margin-top:10px">'+button('My dragons','collection')+button('My choices','journal')+'</div></div>'}
 function selectWarrior(i){if(i>=6&&!unlocks.includes(warriors[i][0]))return;state=fresh();state.warrior=i;[state.hp,state.mana,state.strength,state.courage,state.bond]=warriors[i][5];save();nav('quest');enableMusic();playCue(cueKey())}
@@ -585,7 +603,12 @@ function setupCutscene(app){
  play.onclick=()=>{clip.closest('.choice-cutscene').scrollIntoView({block:'nearest'});stopCue();c.cued=false;try{clip.currentTime=0;}catch(e){}start();};
  if(clip.autoplay)start();
 }
-function render(){document.querySelector('header').inert=false;disposeCutscene();$('sheet').close();$('details').hidden=screen!=='quest';$('info').innerHTML=screen==='quest'?profile():'';const app=$('app');if(screen==='home'){app.innerHTML='<section class="hero" style="--image:url('+IMG.castle+')"><div class="kicker">A dragon tale • Grade 3</div><h1>The Ember Quest</h1><h2>The Siege of Ashborne</h2><p>Choose a hero and make seven decisions. Play alone or with a partner. Each choice can change your ending.</p><div class="actions">'+button('Start game','new',true)+(state.warrior!==null?button('Keep playing','resume'):'')+button('Dragon book','collection')+'</div></section><section class="panel"><h3>The Kingdom of Emberfall</h3><p>For years, dragons and people have guarded Ashborne together. Now the shadow king has surrounded the castle. Can you save the town and keep the dragons free?</p></section>';return}
+function render(){
+ const hud=$('hud');
+ hud.hidden=screen!=='quest'||state.warrior===null;
+ hud.innerHTML=hud.hidden?'':stats(true);
+ $('details').textContent=hud.hidden?'My hero':warriors[state.warrior][0]+' • My hero';
+ document.querySelector('header').inert=false;disposeCutscene();$('sheet').close();$('details').hidden=screen!=='quest';$('info').innerHTML=screen==='quest'?profile():'';const app=$('app');if(screen==='home'){app.innerHTML='<section class="hero" style="--image:url('+IMG.castle+')"><div class="kicker">A dragon tale • Grade 3</div><h1>The Ember Quest</h1><h2>The Siege of Ashborne</h2><p>Choose a hero and make seven decisions. Play alone or with a partner. Each choice can change your ending.</p><div class="actions">'+button('Start game','new',true)+(state.warrior!==null?button('Keep playing','resume'):'')+button('Dragon book','collection')+'</div></section><section class="panel"><h3>The Kingdom of Emberfall</h3><p>For years, dragons and people have guarded Ashborne together. Now the shadow king has surrounded the castle. Can you save the town and keep the dragons free?</p></section>';return}
 if(screen==='select'){app.innerHTML=warriorSelect();wheel(previewWarrior);return}
 if(screen==='collection'){app.innerHTML='<div class="actions">'+button('Back','back')+'</div><h2>Dragon book</h2><p class="muted">'+state.dragons.length+' / 10 dragons found. Some come in later games.</p><div class="grid">'+dragons.map(d=>{const owned=state.dragons.includes(d[0]);return '<article class="dragon '+(owned?'bonded':'locked')+'"><div class="rarity">'+d[2]+' • '+d[4]+'</div><h3>'+d[0]+'</h3><p>'+d[1]+' Dragon — '+d[3]+'</p>'+(owned?button(state.active===d[0]?'With you':'Pick me','equip:'+d[0]):'<small>Not found yet</small>')+'</article>'}).join('')+'</div>';book('.grid',4);return}
 if(screen==='journal'){app.innerHTML='<div class="actions">'+button('Back to game','resume')+'</div><div class="panel"><h2>My choices</h2><div class="journal">'+(state.log.length?state.log.map((l,i)=>'<p><b>'+String(i+1)+'. '+esc(l.title)+'</b><br>'+esc(l.choice)+'<br><small>'+esc(l.result)+'</small></p>').join(''):'No choices yet.')+'</div></div>';book('.journal',2);return}
